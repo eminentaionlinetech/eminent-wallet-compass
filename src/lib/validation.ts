@@ -54,7 +54,7 @@ const nameField = (label: string) =>
     .string()
     .trim()
     .min(1, `Enter your ${label}`)
-    .max(80, `${label[0].toUpperCase()}${label.slice(1)} is too long`)
+    .max(80, `${label.charAt(0).toUpperCase()}${label.slice(1)} is too long`)
     .regex(/^[\p{L}][\p{L}\p{M}' .-]*$/u, `Use letters only for your ${label}`);
 
 export const legalNameSchema = z.object({
@@ -89,11 +89,11 @@ export const addressSchema = (postalRequired: boolean) =>
       : z.string().trim().max(16, "This is too long"),
   });
 
-export function fieldErrors(error: z.ZodError): Record<string, string> {
-  const out: Record<string, string> = {};
+export function fieldErrors<K extends string = string>(error: z.ZodError): Partial<Record<K, string>> {
+  const out: Partial<Record<string, string>> = {};
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "form");
     if (!out[key]) out[key] = issue.message;
   }
-  return out;
+  return out as Partial<Record<K, string>>;
 }

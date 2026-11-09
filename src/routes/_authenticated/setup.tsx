@@ -47,7 +47,7 @@ function SetupPage() {
   const editing = !!profile?.setup_completed_at;
 
   const [step, setStep] = useState(0);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     legal_first_name: profile?.legal_first_name ?? "",
@@ -70,7 +70,7 @@ function SetupPage() {
       i === 0 ? legalNameSchema : i === 1 ? identitySchema : i === 2 ? addressSchema(!!country?.postalRequired) : null;
     if (!schema) return true;
     const r = schema.safeParse(form);
-    setErrors(r.success ? {} : fieldErrors(r.error));
+    setErrors(r.success ? {} : fieldErrors<keyof typeof form>(r.error));
     return r.success;
   }
 

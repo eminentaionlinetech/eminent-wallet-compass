@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import { emailSchema, phoneSchema } from "@/lib/validation";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
-    redirect: safeRedirect(search.redirect),
+  validateSearch: (search: Record<string, unknown>): { redirect?: string | undefined } => ({
+    redirect: safeRedirect(search["redirect"]),
   }),
   head: () => ({
     meta: [
@@ -57,7 +57,7 @@ function LoginPage() {
     setAuthError(null);
     const idResult = (method === "email" ? emailSchema : phoneSchema).safeParse(identifier);
     const errs: typeof fieldError = {};
-    if (!idResult.success) errs.identifier = idResult.error.issues[0].message;
+    if (!idResult.success) errs.identifier = (idResult.error.issues[0]?.message ?? "Check this field");
     if (!password) errs.password = "Enter your password";
     setFieldError(errs);
     if (!idResult.success || !password) return;

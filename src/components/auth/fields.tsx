@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 
 type FieldProps = {
   label: string;
-  error?: string;
-  hint?: ReactNode;
-  optional?: boolean;
-  children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;
+  error?: string | undefined;
+  hint?: ReactNode | undefined;
+  optional?: boolean | undefined;
+  children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string | undefined }) => ReactNode;
 };
 
 export function Field({ label, error, hint, optional, children }: FieldProps) {

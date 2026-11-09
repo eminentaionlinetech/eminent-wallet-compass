@@ -10,7 +10,7 @@ export type AuthErrorKind =
 
 export type FriendlyAuthError = { kind: AuthErrorKind; title: string; message: string };
 
-type RawError = { message?: string; status?: number; code?: string } | null | undefined;
+type RawError = { message?: string | undefined; status?: number | undefined; code?: string | undefined } | null | undefined;
 
 /** Turns sign-in / sign-up failures into clear, user-facing error states. */
 export function mapAuthError(error: RawError): FriendlyAuthError {

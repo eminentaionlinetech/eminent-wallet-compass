@@ -53,7 +53,7 @@ function RegisterPage() {
     confirmPassword: "",
     acceptTerms: false,
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const [authError, setAuthError] = useState<FriendlyAuthError | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -65,7 +65,7 @@ function RegisterPage() {
     setAuthError(null);
     const parsed = registerSchema.safeParse(form);
     if (!parsed.success) {
-      setErrors(fieldErrors(parsed.error));
+      setErrors(fieldErrors<keyof typeof form>(parsed.error));
       return;
     }
     setErrors({});
