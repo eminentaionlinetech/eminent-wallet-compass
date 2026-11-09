@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDownLeft, ArrowUpRight, Plus, Repeat, ShieldCheck, Wifi } from "lucide-react";
 
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
-import { Placeholder, PlaceholderRow } from "@/components/shell/Placeholder";
+import { Placeholder, PlaceholderBars, PlaceholderRow } from "@/components/shell/Placeholder";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/utils";
 
@@ -89,11 +89,7 @@ function Dashboard() {
           <SectionCard title="Spending this month">
             <div aria-busy="true" className="space-y-3">
               <Placeholder className="h-7 w-32" />
-              <div className="flex h-24 items-end gap-1.5">
-                {[40, 65, 30, 80, 55, 70, 45].map((h, i) => (
-                  <Placeholder key={i} className="flex-1 rounded-sm" style-height={h} />
-                ))}
-              </div>
+              <PlaceholderBars heights={[40, 65, 30, 80, 55, 70, 45]} className="h-24" />
             </div>
           </SectionCard>
 

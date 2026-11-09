@@ -1,8 +1,21 @@
+import type { CSSProperties } from "react";
+
 import { cn } from "@/lib/utils";
 
 /** Shimmering loading placeholder. Decorative; wrap regions in aria-busy containers. */
-export function Placeholder({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("shimmer rounded-md", className)} />;
+export function Placeholder({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden className={cn("shimmer rounded-md", className)} style={style} />;
+}
+
+/** Bar-chart shaped placeholder; heights are percentages. */
+export function PlaceholderBars({ heights, className }: { heights: number[]; className?: string }) {
+  return (
+    <div className={cn("flex items-end gap-1.5", className)}>
+      {heights.map((h, i) => (
+        <Placeholder key={i} className="flex-1 rounded-sm" style={{ height: `${h}%` }} />
+      ))}
+    </div>
+  );
 }
 
 export function PlaceholderRow() {
