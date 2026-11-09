@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
 import { Placeholder, PlaceholderBars } from "@/components/shell/Placeholder";
 
-export const Route = createFileRoute("/analytics")({
+export const Route = createFileRoute("/_authenticated/_onboarded/analytics")({
   head: () => ({
     meta: [
       { title: "Analytics · Eminent Wallet" },

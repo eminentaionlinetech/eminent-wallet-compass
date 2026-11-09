@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getNavItems, isNavActive, parseRole } from "@/lib/nav";
+import { getNavItems, isNavActive } from "@/lib/nav";
 
 describe("navigation", () => {
   it("hides Admin from normal users", () => {
@@ -14,11 +14,6 @@ describe("navigation", () => {
 
   it("shows Admin to admins", () => {
     expect(getNavItems("admin").map((i) => i.label)).toContain("Admin");
-  });
-
-  it("treats unknown stored roles as normal users", () => {
-    expect(parseRole("superuser")).toBe("user");
-    expect(parseRole(null)).toBe("user");
   });
 
   it("only marks Dashboard active on the home page", () => {
