@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import type * as React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,10 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
 };
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+// Shared across module copies (code-split chunks / hot reload) so every consumer sees the same provider.
+const CONTEXT_KEY = "__eminentAuthContext";
+const globalStore = globalThis as unknown as Record<string, React.Context<AuthContextValue | null> | undefined>;
+const AuthContext = (globalStore[CONTEXT_KEY] ??= createContext<AuthContextValue | null>(null));
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
