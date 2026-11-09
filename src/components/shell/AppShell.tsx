@@ -1,18 +1,40 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, Lock } from "lucide-react";
+import { Lock, LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useApp } from "@/lib/app-context";
+import { useAuth } from "@/lib/auth";
 import { getNavItems, isNavActive } from "@/lib/nav";
+import { rolesQueryOptions } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 import { Logo } from "./Logo";
 import { ModeBanner } from "./ModeBanner";
 
+/** Pages that show only the mode banner, without wallet navigation. */
+const BARE_PATHS = ["/auth", "/register", "/setup"];
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const { role, mode } = useApp();
+  const { mode } = useApp();
+  const { user, signOut } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const items = getNavItems(role);
+  const { data: roles } = useQuery({ ...rolesQueryOptions(user?.id ?? ""), enabled: !!user });
+  const isAdmin = roles?.includes("admin") ?? false;
+  const items = getNavItems(isAdmin ? "admin" : "user");
+
+  if (BARE_PATHS.includes(pathname)) {
+    return (
+      <div className="min-h-dvh bg-background">
+        <ModeBanner />
+        <div key={pathname} className="animate-page-in">
+          {children}
+        </div>
+      </div>
+    );
+  }
+
+  const initial = (user?.email ?? "?")[0]?.toUpperCase();
 
   return (
     <div className="min-h-dvh bg-background">
@@ -28,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <nav aria-label="Main" className="flex-1 space-y-1 px-3">
-            <p className="px-3 pb-2 font-mono text-[10px] uppercase tracking-[0.22em] text-sidebar-foreground/45">
+            <p className="px-3 pb-2 font-mono text-[10px] tracking-[0.22em] text-sidebar-foreground/45 uppercase">
               Menu
             </p>
             {items.map((item) => {
@@ -71,11 +93,18 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Lock className="size-3.5 text-sidebar-primary" />
               Secured session
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-sidebar-foreground/60">
+            <p className="mt-1 truncate text-[11px] text-sidebar-foreground/60">{user?.email}</p>
+            <p className="text-[11px] text-sidebar-foreground/60">
               {mode === "live" ? "Live mode · real funds" : "Test mode · simulated funds"}
-              {" · "}
-              {role === "admin" ? "Admin preview" : "Standard user"}
             </p>
+            <button
+              type="button"
+              onClick={signOut}
+              className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-sidebar-foreground/80 transition-colors hover:text-sidebar-accent-foreground"
+            >
+              <LogOut className="size-3.5" />
+              Sign out
+            </button>
           </div>
         </aside>
 
@@ -85,10 +114,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/" aria-label="Eminent Wallet home">
               <Logo />
             </Link>
-            <span className="flex size-9 items-center justify-center rounded-full border bg-card text-muted-foreground">
-              <Bell className="size-4" />
-              <span className="sr-only">Notifications</span>
-            </span>
+            <Link
+              to="/profile"
+              aria-label="Your profile"
+              className="flex size-9 items-center justify-center rounded-full bg-primary font-display text-sm font-semibold text-primary-foreground"
+            >
+              {initial}
+            </Link>
           </header>
 
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">
@@ -104,10 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden"
       >
-        <div
-          className="grid"
-          style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-        >
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
           {items.map((item) => {
             const active = isNavActive(item.to, pathname);
             return (
@@ -132,10 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     active && "bg-success-soft",
                   )}
                 >
-                  <item.icon
-                    className={cn("size-[19px]", active && "text-success")}
-                    strokeWidth={active ? 2.2 : 1.8}
-                  />
+                  <item.icon className={cn("size-[19px]", active && "text-success")} strokeWidth={active ? 2.2 : 1.8} />
                 </span>
                 {item.label}
               </Link>

@@ -3,9 +3,12 @@ import { Lock } from "lucide-react";
 
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
 import { Placeholder, PlaceholderRow } from "@/components/shell/Placeholder";
-import { useApp } from "@/lib/app-context";
+import { useSuspenseQuery } from "@tanstack/react-query";
 
-export const Route = createFileRoute("/admin")({
+import { useApp } from "@/lib/app-context";
+import { rolesQueryOptions } from "@/lib/profile";
+
+export const Route = createFileRoute("/_authenticated/_onboarded/admin")({
   head: () => ({
     meta: [
       { title: "Admin · Eminent Wallet" },
@@ -17,6 +20,7 @@ export const Route = createFileRoute("/admin")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(rolesQueryOptions(context.user.id)),
   component: Admin,
 });
 
@@ -24,9 +28,11 @@ const STATS = ["Active users", "Volume today", "Pending reviews", "Flagged"];
 const SYSTEMS = ["Payments", "Ledger", "Notifications"];
 
 function Admin() {
-  const { role, mode } = useApp();
+  const { mode } = useApp();
+  const { user } = Route.useRouteContext();
+  const { data: roles } = useSuspenseQuery(rolesQueryOptions(user.id));
 
-  if (role !== "admin") {
+  if (!roles.includes("admin")) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="max-w-sm text-center">

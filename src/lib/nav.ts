@@ -34,7 +34,3 @@ export function isNavActive(itemTo: NavItem["to"], pathname: string): boolean {
   if (itemTo === "/") return pathname === "/";
   return pathname === itemTo || pathname.startsWith(`${itemTo}/`);
 }
-
-export function parseRole(value: string | null | undefined): Role {
-  return value === "admin" ? "admin" : "user";
-}

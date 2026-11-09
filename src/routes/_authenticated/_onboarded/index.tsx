@@ -6,7 +6,7 @@ import { Placeholder, PlaceholderBars, PlaceholderRow } from "@/components/shell
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/_onboarded/")({
   head: () => ({
     meta: [
       { title: "Dashboard · Eminent Wallet" },

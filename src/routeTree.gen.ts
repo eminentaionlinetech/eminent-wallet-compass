@@ -9,122 +9,262 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AnalyticsRouteImport } from './routes/analytics'
-import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as TransactionsRouteImport } from './routes/transactions'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AuthenticatedOnboardedRouteRouteImport } from './routes/_authenticated/_onboarded/route'
+import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
+import { Route as AuthenticatedOnboardedIndexRouteImport } from './routes/_authenticated/_onboarded/index'
+import { Route as AuthenticatedOnboardedAdminRouteImport } from './routes/_authenticated/_onboarded/admin'
+import { Route as AuthenticatedOnboardedAnalyticsRouteImport } from './routes/_authenticated/_onboarded/analytics'
+import { Route as AuthenticatedOnboardedProfileRouteImport } from './routes/_authenticated/_onboarded/profile'
+import { Route as AuthenticatedOnboardedTransactionsRouteImport } from './routes/_authenticated/_onboarded/transactions'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AnalyticsRoute = AnalyticsRouteImport.update({
-  id: '/analytics',
-  path: '/analytics',
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedOnboardedRouteRoute =
+  AuthenticatedOnboardedRouteRouteImport.update({
+    id: '/_onboarded',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSetupRoute = AuthenticatedSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const TransactionsRoute = TransactionsRouteImport.update({
-  id: '/transactions',
-  path: '/transactions',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const AuthenticatedOnboardedIndexRoute =
+  AuthenticatedOnboardedIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedOnboardedRouteRoute,
+  } as any)
+const AuthenticatedOnboardedAdminRoute =
+  AuthenticatedOnboardedAdminRouteImport.update({
+    id: '/admin',
+    path: '/admin',
+    getParentRoute: () => AuthenticatedOnboardedRouteRoute,
+  } as any)
+const AuthenticatedOnboardedAnalyticsRoute =
+  AuthenticatedOnboardedAnalyticsRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => AuthenticatedOnboardedRouteRoute,
+  } as any)
+const AuthenticatedOnboardedProfileRoute =
+  AuthenticatedOnboardedProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedOnboardedRouteRoute,
+  } as any)
+const AuthenticatedOnboardedTransactionsRoute =
+  AuthenticatedOnboardedTransactionsRouteImport.update({
+    id: '/transactions',
+    path: '/transactions',
+    getParentRoute: () => AuthenticatedOnboardedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/analytics': typeof AnalyticsRoute
-  '/profile': typeof ProfileRoute
-  '/transactions': typeof TransactionsRoute
+  '/': typeof AuthenticatedOnboardedIndexRoute
+  '/auth': typeof AuthRoute
+  '/register': typeof RegisterRoute
+  '/setup': typeof AuthenticatedSetupRoute
+  '/admin': typeof AuthenticatedOnboardedAdminRoute
+  '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
+  '/profile': typeof AuthenticatedOnboardedProfileRoute
+  '/transactions': typeof AuthenticatedOnboardedTransactionsRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/analytics': typeof AnalyticsRoute
-  '/profile': typeof ProfileRoute
-  '/transactions': typeof TransactionsRoute
+  '/': typeof AuthenticatedOnboardedIndexRoute
+  '/auth': typeof AuthRoute
+  '/register': typeof RegisterRoute
+  '/setup': typeof AuthenticatedSetupRoute
+  '/admin': typeof AuthenticatedOnboardedAdminRoute
+  '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
+  '/profile': typeof AuthenticatedOnboardedProfileRoute
+  '/transactions': typeof AuthenticatedOnboardedTransactionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/analytics': typeof AnalyticsRoute
-  '/profile': typeof ProfileRoute
-  '/transactions': typeof TransactionsRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/register': typeof RegisterRoute
+  '/_authenticated/_onboarded': typeof AuthenticatedOnboardedRouteRouteWithChildren
+  '/_authenticated/setup': typeof AuthenticatedSetupRoute
+  '/_authenticated/_onboarded/admin': typeof AuthenticatedOnboardedAdminRoute
+  '/_authenticated/_onboarded/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
+  '/_authenticated/_onboarded/profile': typeof AuthenticatedOnboardedProfileRoute
+  '/_authenticated/_onboarded/transactions': typeof AuthenticatedOnboardedTransactionsRoute
+  '/_authenticated/_onboarded/': typeof AuthenticatedOnboardedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/analytics' | '/profile' | '/transactions'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/register'
+    | '/setup'
+    | '/admin'
+    | '/analytics'
+    | '/profile'
+    | '/transactions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/analytics' | '/profile' | '/transactions'
-  id: '__root__' | '/' | '/admin' | '/analytics' | '/profile' | '/transactions'
+  to:
+    | '/'
+    | '/auth'
+    | '/register'
+    | '/setup'
+    | '/admin'
+    | '/analytics'
+    | '/profile'
+    | '/transactions'
+  id:
+    | '__root__'
+    | '/_authenticated'
+    | '/auth'
+    | '/register'
+    | '/_authenticated/_onboarded'
+    | '/_authenticated/setup'
+    | '/_authenticated/_onboarded/admin'
+    | '/_authenticated/_onboarded/analytics'
+    | '/_authenticated/_onboarded/profile'
+    | '/_authenticated/_onboarded/transactions'
+    | '/_authenticated/_onboarded/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
-  AnalyticsRoute: typeof AnalyticsRoute
-  ProfileRoute: typeof ProfileRoute
-  TransactionsRoute: typeof TransactionsRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  RegisterRoute: typeof RegisterRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_onboarded': {
+      id: '/_authenticated/_onboarded'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedOnboardedRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/setup': {
+      id: '/_authenticated/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof AuthenticatedSetupRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/_onboarded/': {
+      id: '/_authenticated/_onboarded/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedOnboardedIndexRouteImport
+      parentRoute: typeof AuthenticatedOnboardedRouteRoute
     }
-    '/admin': {
-      id: '/admin'
+    '/_authenticated/_onboarded/admin': {
+      id: '/_authenticated/_onboarded/admin'
       path: '/admin'
       fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedOnboardedAdminRouteImport
+      parentRoute: typeof AuthenticatedOnboardedRouteRoute
     }
-    '/analytics': {
-      id: '/analytics'
+    '/_authenticated/_onboarded/analytics': {
+      id: '/_authenticated/_onboarded/analytics'
       path: '/analytics'
       fullPath: '/analytics'
-      preLoaderRoute: typeof AnalyticsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedOnboardedAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedOnboardedRouteRoute
     }
-    '/profile': {
-      id: '/profile'
+    '/_authenticated/_onboarded/profile': {
+      id: '/_authenticated/_onboarded/profile'
       path: '/profile'
       fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedOnboardedProfileRouteImport
+      parentRoute: typeof AuthenticatedOnboardedRouteRoute
     }
-    '/transactions': {
-      id: '/transactions'
+    '/_authenticated/_onboarded/transactions': {
+      id: '/_authenticated/_onboarded/transactions'
       path: '/transactions'
       fullPath: '/transactions'
-      preLoaderRoute: typeof TransactionsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedOnboardedTransactionsRouteImport
+      parentRoute: typeof AuthenticatedOnboardedRouteRoute
     }
   }
 }
 
+interface AuthenticatedOnboardedRouteRouteChildren {
+  AuthenticatedOnboardedAdminRoute: typeof AuthenticatedOnboardedAdminRoute
+  AuthenticatedOnboardedAnalyticsRoute: typeof AuthenticatedOnboardedAnalyticsRoute
+  AuthenticatedOnboardedProfileRoute: typeof AuthenticatedOnboardedProfileRoute
+  AuthenticatedOnboardedTransactionsRoute: typeof AuthenticatedOnboardedTransactionsRoute
+  AuthenticatedOnboardedIndexRoute: typeof AuthenticatedOnboardedIndexRoute
+}
+
+const AuthenticatedOnboardedRouteRouteChildren: AuthenticatedOnboardedRouteRouteChildren =
+  {
+    AuthenticatedOnboardedAdminRoute: AuthenticatedOnboardedAdminRoute,
+    AuthenticatedOnboardedAnalyticsRoute: AuthenticatedOnboardedAnalyticsRoute,
+    AuthenticatedOnboardedProfileRoute: AuthenticatedOnboardedProfileRoute,
+    AuthenticatedOnboardedTransactionsRoute:
+      AuthenticatedOnboardedTransactionsRoute,
+    AuthenticatedOnboardedIndexRoute: AuthenticatedOnboardedIndexRoute,
+  }
+
+const AuthenticatedOnboardedRouteRouteWithChildren =
+  AuthenticatedOnboardedRouteRoute._addFileChildren(
+    AuthenticatedOnboardedRouteRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedOnboardedRouteRoute: typeof AuthenticatedOnboardedRouteRouteWithChildren
+  AuthenticatedSetupRoute: typeof AuthenticatedSetupRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedOnboardedRouteRoute:
+    AuthenticatedOnboardedRouteRouteWithChildren,
+  AuthenticatedSetupRoute: AuthenticatedSetupRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
-  AnalyticsRoute: AnalyticsRoute,
-  ProfileRoute: ProfileRoute,
-  TransactionsRoute: TransactionsRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  RegisterRoute: RegisterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

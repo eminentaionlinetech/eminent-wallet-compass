@@ -5,7 +5,7 @@ import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
 import { PlaceholderRow } from "@/components/shell/Placeholder";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/transactions")({
+export const Route = createFileRoute("/_authenticated/_onboarded/transactions")({
   head: () => ({
     meta: [
       { title: "Transactions · Eminent Wallet" },
