@@ -33,5 +33,6 @@ use the editor.
 - App shell (mode banner, desktop sidebar, mobile bottom nav, page transitions) lives in `src/components/shell` and wraps `<Outlet />` in `__root.tsx`; pages render only their own content.
 - Navigation items and role filtering live in `src/lib/nav.ts` (`getNavItems`); admin-only links must stay filtered there so desktop and mobile nav agree.
 - Test/Live mode is in-memory and always starts in Test mode; switching to Live requires a confirmation dialog — why: production safety.
-- The user/admin role is a local preview toggle until real sign-in exists; replace it with server-verified roles, never trust it for real access.
+- Roles live in `public.user_roles` (checked via `has_role`); never store roles on profiles. KYC status is not user-writable (column grants) — only server/admin code may change it.
+- Signed-in pages live under `_authenticated/_onboarded/`; `_onboarded` sends users without a finished setup to `/setup`.
 - Loading states use the `Placeholder` shimmer components, not ad-hoc pulses, for a consistent look.
