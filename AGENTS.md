@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- App shell (mode banner, desktop sidebar, mobile bottom nav, page transitions) lives in `src/components/shell` and wraps `<Outlet />` in `__root.tsx`; pages render only their own content.
+- Navigation items and role filtering live in `src/lib/nav.ts` (`getNavItems`); admin-only links must stay filtered there so desktop and mobile nav agree.
+- Test/Live mode is in-memory and always starts in Test mode; switching to Live requires a confirmation dialog — why: production safety.
+- The user/admin role is a local preview toggle until real sign-in exists; replace it with server-verified roles, never trust it for real access.
+- Loading states use the `Placeholder` shimmer components, not ad-hoc pulses, for a consistent look.
