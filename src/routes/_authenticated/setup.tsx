@@ -47,7 +47,6 @@ function SetupPage() {
   const editing = !!profile?.setup_completed_at;
 
   const [step, setStep] = useState(0);
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     legal_first_name: profile?.legal_first_name ?? "",
@@ -61,6 +60,7 @@ function SetupPage() {
     state_region: profile?.state_region ?? "",
     postal_code: profile?.postal_code ?? "",
   });
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const country = getCountry(form.country);
   const today = new Date().toISOString().slice(0, 10);
