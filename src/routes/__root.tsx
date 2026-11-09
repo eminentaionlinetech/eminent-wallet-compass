@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppProvider } from "../lib/app-context";
+import { AuthProvider } from "../lib/auth";
+import { Toaster } from "../components/ui/sonner";
 import { AppShell } from "../components/shell/AppShell";
 
 function NotFoundComponent() {
@@ -131,12 +133,15 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AppProvider>
-        <AppShell>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </AppShell>
-      </AppProvider>
+      <AuthProvider>
+        <AppProvider>
+          <AppShell>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+          </AppShell>
+          <Toaster position="top-center" />
+        </AppProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
