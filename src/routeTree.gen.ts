@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AuthenticatedOnboardedRouteRouteImport } from './routes/_authenticated/_onboarded/route'
+import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedOnboardedIndexRouteImport } from './routes/_authenticated/_onboarded/index'
 import { Route as AuthenticatedOnboardedAdminRouteImport } from './routes/_authenticated/_onboarded/admin'
 import { Route as AuthenticatedOnboardedAnalyticsRouteImport } from './routes/_authenticated/_onboarded/analytics'
@@ -38,6 +39,11 @@ const AuthenticatedOnboardedRouteRoute =
     id: '/_onboarded',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSetupRoute = AuthenticatedSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOnboardedIndexRoute =
   AuthenticatedOnboardedIndexRouteImport.update({
     id: '/',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedOnboardedIndexRoute
   '/auth': typeof AuthRoute
   '/register': typeof RegisterRoute
+  '/setup': typeof AuthenticatedSetupRoute
   '/admin': typeof AuthenticatedOnboardedAdminRoute
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
   '/profile': typeof AuthenticatedOnboardedProfileRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedOnboardedIndexRoute
   '/auth': typeof AuthRoute
   '/register': typeof RegisterRoute
+  '/setup': typeof AuthenticatedSetupRoute
   '/admin': typeof AuthenticatedOnboardedAdminRoute
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
   '/profile': typeof AuthenticatedOnboardedProfileRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/register': typeof RegisterRoute
   '/_authenticated/_onboarded': typeof AuthenticatedOnboardedRouteRouteWithChildren
+  '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/_onboarded/admin': typeof AuthenticatedOnboardedAdminRoute
   '/_authenticated/_onboarded/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
   '/_authenticated/_onboarded/profile': typeof AuthenticatedOnboardedProfileRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/register'
+    | '/setup'
     | '/admin'
     | '/analytics'
     | '/profile'
@@ -114,6 +124,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/register'
+    | '/setup'
     | '/admin'
     | '/analytics'
     | '/profile'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/register'
     | '/_authenticated/_onboarded'
+    | '/_authenticated/setup'
     | '/_authenticated/_onboarded/admin'
     | '/_authenticated/_onboarded/analytics'
     | '/_authenticated/_onboarded/profile'
@@ -165,6 +177,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedOnboardedRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/setup': {
+      id: '/_authenticated/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof AuthenticatedSetupRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/_onboarded/': {
@@ -230,11 +249,13 @@ const AuthenticatedOnboardedRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedOnboardedRouteRoute: typeof AuthenticatedOnboardedRouteRouteWithChildren
+  AuthenticatedSetupRoute: typeof AuthenticatedSetupRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOnboardedRouteRoute:
     AuthenticatedOnboardedRouteRouteWithChildren,
+  AuthenticatedSetupRoute: AuthenticatedSetupRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
