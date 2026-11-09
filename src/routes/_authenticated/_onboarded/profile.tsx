@@ -6,7 +6,7 @@ import { Placeholder } from "@/components/shell/Placeholder";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/app-context";
 
-export const Route = createFileRoute("/profile")({
+export const Route = createFileRoute("/_authenticated/_onboarded/profile")({
   head: () => ({
     meta: [
       { title: "Profile · Eminent Wallet" },
