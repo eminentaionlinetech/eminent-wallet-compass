@@ -15,6 +15,13 @@
       "when": 1794269197616,
       "tag": "0001_wallet_balances",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794269632116,
+      "tag": "0002_wallet_transactions",
+      "breakpoints": true
     }
   ]
 }
