@@ -3,13 +3,14 @@ import type { ZodError } from "zod";
 import { Field, TextInput } from "@/components/auth/fields";
 import { formatMoney, type CurrencyCode } from "@/lib/wallet";
 
-export type FieldErrors = Record<string, string>;
+type FieldKey = "amountMinor" | "name" | "email" | "bankName" | "accountNumber" | "note" | "form";
+export type FieldErrors = Partial<Record<FieldKey, string>>;
 
 /** Maps zod issues to field names using the last path segment (e.g. recipient.name → name). */
 export function toFieldErrors(error: ZodError): FieldErrors {
   const out: FieldErrors = {};
   for (const issue of error.issues) {
-    const key = String(issue.path[issue.path.length - 1] ?? "form");
+    const key = String(issue.path[issue.path.length - 1] ?? "form") as FieldKey;
     out[key] ??= issue.message;
   }
   return out;

@@ -34,7 +34,7 @@ export const DEPOSIT_METHODS = ["bank_transfer", "card", "mobile_money"] as cons
 export type SendMethod = (typeof SEND_METHODS)[number];
 export type DepositMethod = (typeof DEPOSIT_METHODS)[number];
 
-export const METHOD_LABELS: Record<string, string> = {
+export const METHOD_LABELS: Record<SendMethod | DepositMethod, string> = {
   wallet: "Eminent Wallet user",
   bank: "Bank account",
   bank_transfer: "Bank transfer",

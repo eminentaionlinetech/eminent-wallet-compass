@@ -198,7 +198,7 @@ export function TransactionReview({
                 ? `send ${money(q.destAmountMinor, q.destCurrency)} to ${counterparty.title}, deducting ${money(q.totalMinor)} from my ${walletName}.`
                 : request.kind === "withdrawal"
                   ? `withdraw ${money(q.destAmountMinor)} to ${counterparty.title}, deducting ${money(q.totalMinor)} from my ${walletName}.`
-                  : `charge ${money(q.totalMinor)} to my ${METHOD_LABELS[methodOf(request)]?.toLowerCase()} and credit ${money(q.destAmountMinor)} to my ${walletName}.`}
+                  : `charge ${money(q.totalMinor)} to my ${METHOD_LABELS[methodOf(request) as keyof typeof METHOD_LABELS]?.toLowerCase()} and credit ${money(q.destAmountMinor)} to my ${walletName}.`}
             </span>
           </label>
 
