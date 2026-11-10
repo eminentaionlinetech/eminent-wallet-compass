@@ -1,18 +1,25 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight, Plus, Repeat, ShieldCheck, Wifi } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowDownLeft, ArrowUpRight, Clock, ReceiptText, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
-import { Placeholder, PlaceholderBars, PlaceholderRow } from "@/components/shell/Placeholder";
+import { Placeholder } from "@/components/shell/Placeholder";
+import { CurrencySelector } from "@/components/wallet/CurrencySelector";
+import { WALLET_ACTIONS, type WalletActionId } from "@/components/wallet/wallet-actions";
+import { WalletActionPanel } from "@/components/wallet/WalletActionPanel";
 import { useApp } from "@/lib/app-context";
+import { useAuth } from "@/lib/auth";
+import { balanceFor, balancesQueryOptions, CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_onboarded/")({
   head: () => ({
     meta: [
       { title: "Dashboard · Eminent Wallet" },
-      { name: "description", content: "Your Eminent Wallet balance, activity and security at a glance." },
+      { name: "description", content: "Your Eminent Wallet balances, transactions and security alerts at a glance." },
       { property: "og:title", content: "Dashboard · Eminent Wallet" },
-      { property: "og:description", content: "Your Eminent Wallet balance, activity and security at a glance." },
+      { property: "og:description", content: "Your Eminent Wallet balances, transactions and security alerts at a glance." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -20,100 +27,179 @@ export const Route = createFileRoute("/_authenticated/_onboarded/")({
   component: Dashboard,
 });
 
-const ACTIONS = [
-  { label: "Send", icon: ArrowUpRight },
-  { label: "Receive", icon: ArrowDownLeft },
-  { label: "Top up", icon: Plus },
-  { label: "Exchange", icon: Repeat },
-];
-
 function Dashboard() {
   const { mode } = useApp();
+  const { user } = useAuth();
+  const [currency, setCurrency] = useState<CurrencyCode>("USD");
+  const [openAction, setOpenAction] = useState<WalletActionId | null>(null);
+
+  const { data: rows, isPending, isError } = useQuery({
+    ...balancesQueryOptions(user?.id ?? "", mode),
+    enabled: !!user,
+  });
+  const balance = balanceFor(rows, currency);
+  const currencyName = CURRENCIES.find((c) => c.code === currency)?.name;
+  const live = mode === "live";
+
+  const stats = [
+    { label: "Pending", value: balance.pending_minor, icon: Clock },
+    { label: "Total received", value: balance.total_received_minor, icon: ArrowDownLeft },
+    { label: "Total sent", value: balance.total_sent_minor, icon: ArrowUpRight },
+  ];
 
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Overview" title="Dashboard" description="Your wallet at a glance." />
 
       <section
-        aria-busy="true"
-        className="surface-inverse relative overflow-hidden rounded-3xl bg-balance p-6 text-inverse-foreground shadow-elevated md:p-8"
+        aria-labelledby="balance-heading"
+        aria-busy={isPending}
+        className="surface-inverse relative overflow-hidden rounded-3xl bg-balance p-5 text-inverse-foreground shadow-elevated md:p-8"
       >
-        <span className="sr-only">Loading balance</span>
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-medium tracking-wide text-inverse-muted">Total balance</p>
-            <Placeholder className="mt-3 h-10 w-48 md:h-12 md:w-64" />
-            <Placeholder className="mt-3 h-3.5 w-28" />
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CurrencySelector value={currency} onChange={setCurrency} />
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase",
-              mode === "live" ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground",
+              live ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground",
             )}
           >
-            {mode === "live" ? "Live funds" : "Test funds"}
+            {live ? "Live funds" : "Test funds"}
           </span>
         </div>
 
-        <div className="mt-8 grid grid-cols-4 gap-2 md:max-w-md md:gap-3">
-          {ACTIONS.map((a) => (
-            <div
-              key={a.label}
-              aria-disabled="true"
-              className="flex flex-col items-center gap-2 rounded-2xl bg-inverse-foreground/[0.06] py-3 text-[11px] font-semibold text-inverse-foreground/80"
+        <div className="mt-7">
+          <p id="balance-heading" className="text-xs font-medium tracking-wide text-inverse-muted">
+            Available balance · {currencyName}
+          </p>
+          {isPending ? (
+            <Placeholder className="mt-3 h-10 w-52 md:h-12 md:w-72" />
+          ) : (
+            <p
+              key={`${currency}-${mode}`}
+              className="mt-2 animate-page-in font-display text-4xl font-semibold tracking-tight tabular md:text-5xl"
             >
-              <span className="flex size-9 items-center justify-center rounded-full bg-inverse-foreground/10">
-                <a.icon className="size-4" />
-              </span>
-              {a.label}
+              {formatMoney(balance.available_minor, currency)}
+            </p>
+          )}
+          {isError && (
+            <p role="alert" className="mt-2 text-xs text-inverse-muted">
+              We couldn't load your balance. Please refresh the page.
+            </p>
+          )}
+        </div>
+
+        <dl className="mt-6 grid grid-cols-3 gap-2 border-t border-inverse-foreground/10 pt-5 md:gap-6">
+          {stats.map((s) => (
+            <div key={s.label} className="min-w-0">
+              <dt className="flex items-center gap-1.5 text-[11px] font-medium text-inverse-muted">
+                <s.icon className="size-3.5 shrink-0" />
+                <span className="truncate">{s.label}</span>
+              </dt>
+              <dd className="mt-1.5 truncate font-mono text-sm font-semibold tabular md:text-base">
+                {isPending ? <Placeholder className="h-4 w-20" /> : formatMoney(s.value, currency)}
+              </dd>
             </div>
+          ))}
+        </dl>
+
+        <div className="mt-6 grid grid-cols-4 gap-2 md:max-w-xl md:gap-3">
+          {WALLET_ACTIONS.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setOpenAction(a.id)}
+              aria-haspopup="dialog"
+              className="group flex flex-col items-center gap-2 rounded-2xl bg-inverse-foreground/[0.06] px-1 py-3 text-[11px] font-semibold text-inverse-foreground/85 transition-colors duration-200 hover:bg-inverse-foreground/[0.12] hover:text-inverse-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="flex size-10 items-center justify-center rounded-full bg-inverse-foreground/10 transition-colors duration-200 group-hover:bg-success group-hover:text-success-foreground">
+                <a.icon className="size-[18px]" />
+              </span>
+              <span className="text-center leading-tight">{a.label}</span>
+            </button>
           ))}
         </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <SectionCard
-          title="Recent activity"
+          title="Recent transactions"
           className="lg:col-span-2"
-          action={<span className="text-xs text-muted-foreground">Last 7 days</span>}
+          action={
+            <Link to="/transactions" className="text-xs font-semibold text-muted-foreground hover:text-foreground">
+              View all
+            </Link>
+          }
         >
-          <div aria-busy="true" className="divide-y">
-            <span className="sr-only">Loading recent activity</span>
-            {Array.from({ length: 5 }).map((_, i) => (
-              <PlaceholderRow key={i} />
-            ))}
-          </div>
+          <EmptyState
+            icon={ReceiptText}
+            title="No transactions yet"
+            body="Deposits, transfers and withdrawals will appear here as soon as they happen."
+          />
         </SectionCard>
 
-        <div className="space-y-4">
-          <SectionCard title="Spending this month">
-            <div aria-busy="true" className="space-y-3">
-              <Placeholder className="h-7 w-32" />
-              <PlaceholderBars heights={[40, 65, 30, 80, 55, 70, 45]} className="h-24" />
-            </div>
-          </SectionCard>
+        <SectionCard
+          title="Security alerts"
+          action={<span className="text-xs font-semibold text-success">All clear</span>}
+        >
+          <EmptyState
+            icon={ShieldCheck}
+            tone="success"
+            title="No security alerts"
+            body="We'll flag new sign-ins, device changes and unusual transfers here."
+            rows={2}
+          />
+        </SectionCard>
+      </div>
 
-          <SectionCard title="Security">
-            <ul className="space-y-3 text-sm">
-              <li className="flex items-center gap-3">
-                <span className="flex size-8 items-center justify-center rounded-full bg-success-soft text-success">
-                  <ShieldCheck className="size-4" />
-                </span>
-                <span className="flex-1 text-foreground">Encrypted connection</span>
-                <span className="text-xs font-semibold text-success">Active</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <span className="flex size-8 items-center justify-center rounded-full bg-success-soft text-success">
-                  <Wifi className="size-4" />
-                </span>
-                <span className="flex-1 text-foreground">Environment</span>
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {mode === "live" ? "Live" : "Test"}
-                </span>
-              </li>
-            </ul>
-          </SectionCard>
-        </div>
+      <WalletActionPanel
+        action={WALLET_ACTIONS.find((a) => a.id === openAction) ?? null}
+        currency={currency}
+        onOpenChange={(open) => !open && setOpenAction(null)}
+      />
+    </div>
+  );
+}
+
+/** Ghosted rows with an explanation, shown until real items arrive. */
+function EmptyState({
+  icon: Icon,
+  title,
+  body,
+  tone = "muted",
+  rows = 3,
+}: {
+  icon: typeof ReceiptText;
+  title: string;
+  body: string;
+  tone?: "muted" | "success";
+  rows?: number;
+}) {
+  return (
+    <div className="relative">
+      <div aria-hidden className="divide-y divide-dashed opacity-60">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="flex items-center gap-3 py-3">
+            <div className="size-9 shrink-0 rounded-full border border-dashed" />
+            <div className="flex-1 space-y-1.5">
+              <div className="h-2.5 w-2/5 rounded-full bg-muted" />
+              <div className="h-2 w-1/4 rounded-full bg-muted" />
+            </div>
+            <div className="h-2.5 w-14 rounded-full bg-muted" />
+          </div>
+        ))}
+      </div>
+      <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/70 px-6 text-center backdrop-blur-[1px]">
+        <span
+          className={cn(
+            "flex size-10 items-center justify-center rounded-full",
+            tone === "success" ? "bg-success-soft text-success" : "bg-muted text-muted-foreground",
+          )}
+        >
+          <Icon className="size-[18px]" />
+        </span>
+        <p className="mt-2.5 text-sm font-semibold text-foreground">{title}</p>
+        <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">{body}</p>
       </div>
     </div>
   );
