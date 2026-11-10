@@ -63,9 +63,9 @@ export function DepositFlow({ currency: initialCurrency, onClose }: { currency: 
         value={method}
         onChange={setMethod}
         options={[
-          { value: "bank_transfer", label: METHOD_LABELS.bank_transfer ?? "Bank transfer", hint: "No fee" },
-          { value: "card", label: METHOD_LABELS.card ?? "Debit card", hint: "1.5% fee" },
-          { value: "mobile_money", label: METHOD_LABELS.mobile_money ?? "Mobile money", hint: "1% fee" },
+          { value: "bank_transfer", label: METHOD_LABELS.bank_transfer, hint: "No fee" },
+          { value: "card", label: METHOD_LABELS.card, hint: "1.5% fee" },
+          { value: "mobile_money", label: METHOD_LABELS.mobile_money, hint: "1% fee" },
         ]}
       />
 
