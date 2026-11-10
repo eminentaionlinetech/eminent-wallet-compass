@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as ZzPreviewRouteImport } from './routes/zz-preview'
 import { Route as AuthenticatedOnboardedRouteRouteImport } from './routes/_authenticated/_onboarded/route'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedOnboardedIndexRouteImport } from './routes/_authenticated/_onboarded/index'
@@ -33,11 +32,6 @@ const AuthRoute = AuthRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ZzPreviewRoute = ZzPreviewRouteImport.update({
-  id: '/zz-preview',
-  path: '/zz-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedOnboardedRouteRoute =
@@ -85,7 +79,6 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedOnboardedIndexRoute
   '/auth': typeof AuthRoute
   '/register': typeof RegisterRoute
-  '/zz-preview': typeof ZzPreviewRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/admin': typeof AuthenticatedOnboardedAdminRoute
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
@@ -96,7 +89,6 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedOnboardedIndexRoute
   '/auth': typeof AuthRoute
   '/register': typeof RegisterRoute
-  '/zz-preview': typeof ZzPreviewRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/admin': typeof AuthenticatedOnboardedAdminRoute
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
@@ -108,7 +100,6 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/register': typeof RegisterRoute
-  '/zz-preview': typeof ZzPreviewRoute
   '/_authenticated/_onboarded': typeof AuthenticatedOnboardedRouteRouteWithChildren
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/_onboarded/admin': typeof AuthenticatedOnboardedAdminRoute
@@ -123,7 +114,6 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/register'
-    | '/zz-preview'
     | '/setup'
     | '/admin'
     | '/analytics'
@@ -134,7 +124,6 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/register'
-    | '/zz-preview'
     | '/setup'
     | '/admin'
     | '/analytics'
@@ -145,7 +134,6 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/register'
-    | '/zz-preview'
     | '/_authenticated/_onboarded'
     | '/_authenticated/setup'
     | '/_authenticated/_onboarded/admin'
@@ -159,7 +147,6 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   RegisterRoute: typeof RegisterRoute
-  ZzPreviewRoute: typeof ZzPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -183,13 +170,6 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/zz-preview': {
-      id: '/zz-preview'
-      path: '/zz-preview'
-      fullPath: '/zz-preview'
-      preLoaderRoute: typeof ZzPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_onboarded': {
@@ -285,7 +265,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   RegisterRoute: RegisterRoute,
-  ZzPreviewRoute: ZzPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
