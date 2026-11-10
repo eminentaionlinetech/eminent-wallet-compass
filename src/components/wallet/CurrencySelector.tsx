@@ -18,7 +18,8 @@ export function CurrencySelector({
     if (!delta) return;
     e.preventDefault();
     const next = (index + delta + CURRENCIES.length) % CURRENCIES.length;
-    onChange(CURRENCIES[next].code);
+    const target = CURRENCIES[next];
+    if (target) onChange(target.code);
     refs.current[next]?.focus();
   }
 
