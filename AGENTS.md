@@ -36,3 +36,5 @@ use the editor.
 - Roles live in `public.user_roles` (checked via `has_role`); never store roles on profiles. KYC status is not user-writable (column grants) — only server/admin code may change it.
 - Signed-in pages live under `_authenticated/_onboarded/`; `_onboarded` sends users without a finished setup to `/setup`.
 - Loading states use the `Placeholder` shimmer components, not ad-hoc pulses, for a consistent look.
+- Wallet balances live in `public.wallet_balances` per user, environment (test/live) and currency, stored in minor units; users can only read them — why: money must only change through server/admin code, and test funds must never mix with live funds.
+- Wallet action panels (Deposit, Send, Receive, Withdraw) are defined in `src/components/wallet/wallet-actions.ts` and rendered by `WalletActionPanel` (dialog on desktop, bottom sheet on phones).
