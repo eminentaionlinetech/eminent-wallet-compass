@@ -38,3 +38,4 @@ use the editor.
 - Loading states use the `Placeholder` shimmer components, not ad-hoc pulses, for a consistent look.
 - Wallet balances live in `public.wallet_balances` per user, environment (test/live) and currency, stored in minor units; users can only read them — why: money must only change through server/admin code, and test funds must never mix with live funds.
 - Wallet action panels (Deposit, Send, Receive, Withdraw) are defined in `src/components/wallet/wallet-actions.ts` and rendered by `WalletActionPanel` (dialog on desktop, bottom sheet on phones).
+- Money movements are created only by the `submitTransaction` server function (recomputes fees/FX from `src/lib/payments.ts`) via the service-role-only `create_wallet_transaction` SQL function; Live saves as Draft until a provider is connected, Test goes to the sandbox provider as Processing — why: never fake success or trust browser-sent amounts.
