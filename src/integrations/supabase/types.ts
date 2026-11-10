@@ -92,6 +92,39 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_balances: {
+        Row: {
+          available_minor: number
+          currency: string
+          environment: string
+          pending_minor: number
+          total_received_minor: number
+          total_sent_minor: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          available_minor?: number
+          currency: string
+          environment: string
+          pending_minor?: number
+          total_received_minor?: number
+          total_sent_minor?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          available_minor?: number
+          currency?: string
+          environment?: string
+          pending_minor?: number
+          total_received_minor?: number
+          total_sent_minor?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
