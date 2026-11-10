@@ -125,11 +125,128 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_transactions: {
+        Row: {
+          amount_minor: number
+          counterparty: Json
+          created_at: string
+          currency: string
+          dest_amount_minor: number
+          dest_currency: string
+          environment: string
+          fee_minor: number
+          fx_rate: number
+          id: string
+          idempotency_key: string
+          method: string
+          note: string | null
+          provider_reference: string | null
+          provider_status: string | null
+          status: Database["public"]["Enums"]["transaction_status"]
+          total_minor: number
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_minor: number
+          counterparty?: Json
+          created_at?: string
+          currency: string
+          dest_amount_minor: number
+          dest_currency: string
+          environment: string
+          fee_minor?: number
+          fx_rate?: number
+          id?: string
+          idempotency_key: string
+          method: string
+          note?: string | null
+          provider_reference?: string | null
+          provider_status?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
+          total_minor: number
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_minor?: number
+          counterparty?: Json
+          created_at?: string
+          currency?: string
+          dest_amount_minor?: number
+          dest_currency?: string
+          environment?: string
+          fee_minor?: number
+          fx_rate?: number
+          id?: string
+          idempotency_key?: string
+          method?: string
+          note?: string | null
+          provider_reference?: string | null
+          provider_status?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
+          total_minor?: number
+          type?: Database["public"]["Enums"]["transaction_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      create_wallet_transaction: {
+        Args: {
+          _amount_minor: number
+          _counterparty: Json
+          _currency: string
+          _dest_amount_minor: number
+          _dest_currency: string
+          _environment: string
+          _fee_minor: number
+          _fx_rate: number
+          _idempotency_key: string
+          _method: string
+          _note: string
+          _provider_status: string
+          _status: Database["public"]["Enums"]["transaction_status"]
+          _total_minor: number
+          _type: Database["public"]["Enums"]["transaction_type"]
+          _user_id: string
+        }
+        Returns: {
+          amount_minor: number
+          counterparty: Json
+          created_at: string
+          currency: string
+          dest_amount_minor: number
+          dest_currency: string
+          environment: string
+          fee_minor: number
+          fx_rate: number
+          id: string
+          idempotency_key: string
+          method: string
+          note: string | null
+          provider_reference: string | null
+          provider_status: string | null
+          status: Database["public"]["Enums"]["transaction_status"]
+          total_minor: number
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "wallet_transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -147,6 +264,13 @@ export type Database = {
         | "company"
       app_role: "admin" | "user"
       kyc_status: "not_started" | "pending" | "verified" | "rejected"
+      transaction_status:
+        | "draft"
+        | "processing"
+        | "completed"
+        | "failed"
+        | "cancelled"
+      transaction_type: "deposit" | "send" | "withdrawal"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -283,6 +407,14 @@ export const Constants = {
       ],
       app_role: ["admin", "user"],
       kyc_status: ["not_started", "pending", "verified", "rejected"],
+      transaction_status: [
+        "draft",
+        "processing",
+        "completed",
+        "failed",
+        "cancelled",
+      ],
+      transaction_type: ["deposit", "send", "withdrawal"],
     },
   },
 } as const
