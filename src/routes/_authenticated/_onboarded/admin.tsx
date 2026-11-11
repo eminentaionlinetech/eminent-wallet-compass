@@ -158,7 +158,7 @@ function AdminDashboard() {
   );
 }
 
-type SectionProps = { data: AdminOverview | undefined; loading: boolean; className?: string };
+type SectionProps = { data: AdminOverview | undefined; loading: boolean; className?: string | undefined };
 
 function LoadingRows({ count = 4 }: { count?: number }) {
   return (
@@ -274,7 +274,7 @@ function PendingKyc({ data, loading, className }: SectionProps) {
   return (
     <SectionCard
       title="Pending KYC documents"
-      className={className}
+      className={className ?? ""}
       action={docs.length > 0 ? <span className="text-xs font-semibold text-warning-foreground">{docs.length} waiting</span> : undefined}
     >
       {loading ? (
@@ -384,7 +384,7 @@ function ReviewDialog({
 function RecentActivity({ data, loading, className }: SectionProps) {
   const events = data?.recentEvents ?? [];
   return (
-    <SectionCard title="Recent audit activity" className={className}>
+    <SectionCard title="Recent audit activity" className={className ?? ""}>
       {loading ? (
         <LoadingRows count={4} />
       ) : events.length === 0 ? (

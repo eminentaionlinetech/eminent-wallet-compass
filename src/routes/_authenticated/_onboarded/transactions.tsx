@@ -21,12 +21,12 @@ import {
 } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 
-type TxSearch = { q?: string; filter?: TxFilter };
+type TxSearch = { q?: string | undefined; filter?: TxFilter | undefined };
 
 export const Route = createFileRoute("/_authenticated/_onboarded/transactions")({
   validateSearch: (search: Record<string, unknown>): TxSearch => ({
-    q: typeof search.q === "string" && search.q.trim() ? search.q.slice(0, 100) : undefined,
-    filter: isTxFilter(search.filter) && search.filter !== "all" ? search.filter : undefined,
+    q: typeof search["q"] === "string" && search["q"].trim() ? search["q"].slice(0, 100) : undefined,
+    filter: isTxFilter(search["filter"]) && search["filter"] !== "all" ? search["filter"] : undefined,
   }),
   head: () => ({
     meta: [
