@@ -310,7 +310,7 @@ function ResultView({
   noun: string;
   outgoing: boolean;
 }) {
-  const ref = tx?.providerReference ?? (tx ? `EW-${tx.id.slice(0, 8).toUpperCase()}` : null);
+  const ref = tx?.reference ?? null;
 
   const content = {
     provider_required: {
