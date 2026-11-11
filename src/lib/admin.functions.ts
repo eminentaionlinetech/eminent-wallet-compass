@@ -1,11 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+
+import type { Database } from "@/integrations/supabase/types";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 import { AUDIT_ACTIONS, summariseAudit, type AdminOverview } from "./admin";
 
-type AuthedSupabase = { rpc: (fn: "has_role", args: { _user_id: string; _role: "admin" }) => PromiseLike<{ data: boolean | null; error: unknown }> };
+type AuthedSupabase = SupabaseClient<Database>;
 
 /** Checks the caller's admin role with their own session (never the admin client). */
 async function assertAdmin(supabase: AuthedSupabase, userId: string) {

@@ -1,5 +1,3 @@
-import { queryOptions } from "@tanstack/react-query";
-
 import type { AppMode } from "./nav";
 
 export const AUDIT_ACTIONS = [
@@ -107,12 +105,3 @@ export function summariseAudit(
     };
   });
 }
-
-export const adminOverviewQueryOptions = (
-  mode: AppMode,
-  fetcher: (args: { data: { environment: AppMode } }) => Promise<AdminOverview>,
-) =>
-  queryOptions({
-    queryKey: ["admin-overview", mode],
-    queryFn: () => fetcher({ data: { environment: mode } }),
-  });
