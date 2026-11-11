@@ -96,6 +96,7 @@ function AdminDashboard() {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["admin-overview", mode],
     queryFn: () => fetchOverview({ data: { environment: mode } }),
+    retry: 1,
   });
 
   const stats = [
