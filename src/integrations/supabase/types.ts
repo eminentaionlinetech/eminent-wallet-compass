@@ -14,6 +14,86 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          environment: string | null
+          id: string
+          metadata: Json
+          target_id: string | null
+          target_type: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          environment?: string | null
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          environment?: string | null
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: []
+      }
+      kyc_documents: {
+        Row: {
+          document_type: string
+          file_name: string
+          id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["kyc_document_status"]
+          submitted_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          document_type: string
+          file_name: string
+          id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["kyc_document_status"]
+          submitted_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          document_type?: string
+          file_name?: string
+          id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["kyc_document_status"]
+          submitted_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kyc_documents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
@@ -142,6 +222,7 @@ export type Database = {
           note: string | null
           provider_reference: string | null
           provider_status: string | null
+          reference: string
           status: Database["public"]["Enums"]["transaction_status"]
           total_minor: number
           type: Database["public"]["Enums"]["transaction_type"]
@@ -164,6 +245,7 @@ export type Database = {
           note?: string | null
           provider_reference?: string | null
           provider_status?: string | null
+          reference?: string
           status?: Database["public"]["Enums"]["transaction_status"]
           total_minor: number
           type: Database["public"]["Enums"]["transaction_type"]
@@ -186,6 +268,7 @@ export type Database = {
           note?: string | null
           provider_reference?: string | null
           provider_status?: string | null
+          reference?: string
           status?: Database["public"]["Enums"]["transaction_status"]
           total_minor?: number
           type?: Database["public"]["Enums"]["transaction_type"]
@@ -234,6 +317,7 @@ export type Database = {
           note: string | null
           provider_reference: string | null
           provider_status: string | null
+          reference: string
           status: Database["public"]["Enums"]["transaction_status"]
           total_minor: number
           type: Database["public"]["Enums"]["transaction_type"]
@@ -247,6 +331,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      generate_tx_reference: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -263,6 +348,7 @@ export type Database = {
         | "business"
         | "company"
       app_role: "admin" | "user"
+      kyc_document_status: "pending" | "approved" | "rejected"
       kyc_status: "not_started" | "pending" | "verified" | "rejected"
       transaction_status:
         | "draft"
@@ -406,6 +492,7 @@ export const Constants = {
         "company",
       ],
       app_role: ["admin", "user"],
+      kyc_document_status: ["pending", "approved", "rejected"],
       kyc_status: ["not_started", "pending", "verified", "rejected"],
       transaction_status: [
         "draft",
