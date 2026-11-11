@@ -50,7 +50,7 @@ function formatDateTime(iso: string) {
 export function ReceiptDialog({ tx, onOpenChange }: { tx: TransactionRow | null; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={tx !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[94dvh] max-w-md gap-0 overflow-y-auto rounded-2xl p-0 print:max-h-none print:overflow-visible print:border-0 print:shadow-none">
+      <DialogContent className="max-h-[94dvh] max-w-md gap-0 overflow-y-auto rounded-2xl p-0 print:top-0 print:left-0 print:max-h-none print:translate-x-0 print:translate-y-0 print:overflow-visible print:border-0 print:shadow-none">
         {tx && <Receipt tx={tx} />}
       </DialogContent>
     </Dialog>
