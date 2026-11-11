@@ -4,12 +4,15 @@ import { ArrowDownLeft, ArrowUpRight, Clock, ReceiptText, ShieldCheck } from "lu
 import { useState } from "react";
 
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
-import { Placeholder } from "@/components/shell/Placeholder";
+import { Placeholder, PlaceholderRow } from "@/components/shell/Placeholder";
+import { ReceiptDialog } from "@/components/transactions/ReceiptDialog";
+import { TransactionItem } from "@/components/transactions/TransactionItem";
 import { CurrencySelector } from "@/components/wallet/CurrencySelector";
 import { WALLET_ACTIONS, type WalletActionId } from "@/components/wallet/wallet-actions";
 import { WalletActionPanel } from "@/components/wallet/WalletActionPanel";
 import { useApp } from "@/lib/app-context";
 import { useAuth } from "@/lib/auth";
+import { transactionsQueryOptions, type TransactionRow } from "@/lib/transactions";
 import { balanceFor, balancesQueryOptions, CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +40,12 @@ function Dashboard() {
     ...balancesQueryOptions(user?.id ?? "", mode),
     enabled: !!user,
   });
+  const { data: txs, isPending: txPending } = useQuery({
+    ...transactionsQueryOptions(user?.id ?? "", mode),
+    enabled: !!user,
+  });
+  const recent = (txs ?? []).slice(0, 5);
+  const [receipt, setReceipt] = useState<TransactionRow | null>(null);
   const balance = balanceFor(rows, currency);
   const currencyName = CURRENCIES.find((c) => c.code === currency)?.name;
   const live = mode === "live";
@@ -131,11 +140,27 @@ function Dashboard() {
             </Link>
           }
         >
-          <EmptyState
-            icon={ReceiptText}
-            title="No transactions yet"
-            body="Deposits, transfers and withdrawals will appear here as soon as they happen."
-          />
+          {txPending ? (
+            <div aria-busy="true" className="divide-y">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <PlaceholderRow key={i} />
+              ))}
+            </div>
+          ) : recent.length === 0 ? (
+            <EmptyState
+              icon={ReceiptText}
+              title="No transactions yet"
+              body="Deposits, transfers and withdrawals will appear here as soon as they happen."
+            />
+          ) : (
+            <ul className="divide-y">
+              {recent.map((tx) => (
+                <li key={tx.id}>
+                  <TransactionItem tx={tx} onOpen={setReceipt} />
+                </li>
+              ))}
+            </ul>
+          )}
         </SectionCard>
 
         <SectionCard
@@ -151,6 +176,8 @@ function Dashboard() {
           />
         </SectionCard>
       </div>
+
+      <ReceiptDialog tx={receipt} onOpenChange={(open) => !open && setReceipt(null)} />
 
       <WalletActionPanel
         action={WALLET_ACTIONS.find((a) => a.id === openAction) ?? null}

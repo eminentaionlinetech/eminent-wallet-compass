@@ -14,6 +14,7 @@ import { PROVIDER_TIMEOUT_MS, ProviderTimeoutError, sandboxSubmit, withTimeout }
 
 type Row = {
   id: string;
+  reference: string;
   status: TxStatus;
   provider_status: string | null;
   provider_reference: string | null;
@@ -23,6 +24,7 @@ type Row = {
 function dto(row: Row): NonNullable<SubmitResult["transaction"]> {
   return {
     id: row.id,
+    reference: row.reference,
     status: row.status,
     providerStatus: row.provider_status,
     providerReference: row.provider_reference,
@@ -98,7 +100,7 @@ export const submitTransaction = createServerFn({ method: "POST" })
         .from("wallet_transactions")
         .update({ provider_status: "accepted", provider_reference: reference })
         .eq("id", tx.id)
-        .select("id, status, provider_status, provider_reference, created_at")
+        .select("id, reference, status, provider_status, provider_reference, created_at")
         .single();
       return { outcome: "submitted", transaction: dto((updated as Row | null) ?? tx) };
     } catch (err) {
@@ -107,7 +109,7 @@ export const submitTransaction = createServerFn({ method: "POST" })
         .from("wallet_transactions")
         .update({ provider_status: "timeout" })
         .eq("id", tx.id)
-        .select("id, status, provider_status, provider_reference, created_at")
+        .select("id, reference, status, provider_status, provider_reference, created_at")
         .single();
       return { outcome: "provider_timeout", transaction: dto((updated as Row | null) ?? tx) };
     }

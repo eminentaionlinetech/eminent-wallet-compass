@@ -226,6 +226,7 @@ export type SubmitResult = {
   outcome: SubmitOutcome;
   transaction: {
     id: string;
+    reference: string;
     status: TxStatus;
     providerStatus: string | null;
     providerReference: string | null;

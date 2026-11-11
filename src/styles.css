@@ -259,3 +259,19 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printing a receipt prints only the receipt. */
+@media print {
+  body:has(.print-receipt) > *:not(:has(.print-receipt)) {
+    display: none !important;
+  }
+  [role="dialog"]:has(.print-receipt) {
+    position: static !important;
+    transform: none !important;
+    margin: 0 auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+}
