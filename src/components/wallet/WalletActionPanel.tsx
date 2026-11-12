@@ -1,6 +1,5 @@
 import { FlaskConical, ShieldAlert } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -8,7 +7,13 @@ import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/utils";
 import type { CurrencyCode } from "@/lib/wallet";
 
+import { LockedFeature } from "@/components/kyc/LockedFeature";
+import { Placeholder } from "@/components/shell/Placeholder";
+import { isUnlocked } from "@/lib/kyc";
+import { useKyc } from "@/lib/kyc-queries";
+
 import { DepositFlow } from "./flows/DepositFlow";
+import { ReceiveFlow } from "./flows/ReceiveFlow";
 import { SendMoneyFlow } from "./flows/SendMoneyFlow";
 import { WithdrawFlow } from "./flows/WithdrawFlow";
 import type { WalletAction } from "./wallet-actions";
@@ -86,7 +91,9 @@ function PanelHeading({
 
 function PanelBody({ action, currency, onClose }: { action: WalletAction; currency: CurrencyCode; onClose: () => void }) {
   const { mode } = useApp();
+  const { tier, isPending } = useKyc();
   const live = mode === "live";
+  const gated = action.id === "send" || action.id === "withdraw" ? action.id : null;
 
   return (
     <div className="mt-4 space-y-4">
@@ -102,39 +109,18 @@ function PanelBody({ action, currency, onClose }: { action: WalletAction; curren
           : "Test mode · uses simulated test funds only"}
       </div>
 
-      {action.id === "send" && <SendMoneyFlow currency={currency} onClose={onClose} />}
+      {gated && isPending ? (
+        <Placeholder className="h-48 w-full rounded-2xl" />
+      ) : gated && !isUnlocked(gated, tier) ? (
+        <LockedFeature feature={gated} tier={tier} live={live} onNavigate={onClose} />
+      ) : (
+        <>
+          {action.id === "send" && <SendMoneyFlow currency={currency} onClose={onClose} />}
+          {action.id === "withdraw" && <WithdrawFlow currency={currency} onClose={onClose} />}
+        </>
+      )}
       {action.id === "deposit" && <DepositFlow currency={currency} onClose={onClose} />}
-      {action.id === "withdraw" && <WithdrawFlow currency={currency} onClose={onClose} />}
-      {action.id === "receive" && <ComingSoon action={action} onClose={onClose} />}
+      {action.id === "receive" && <ReceiveFlow onClose={onClose} />}
     </div>
-  );
-}
-
-function ComingSoon({ action, onClose }: { action: WalletAction; onClose: () => void }) {
-  return (
-    <>
-      <ol className="space-y-2.5">
-        {action.steps.map((step, i) => (
-          <li key={step.label} className="flex gap-3 rounded-xl border border-dashed bg-muted/40 p-3.5">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full border bg-card font-mono text-[11px] font-semibold text-muted-foreground">
-              {i + 1}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">{step.label}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{step.hint}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={onClose}>
-          Close
-        </Button>
-        <Button disabled title="Coming soon">
-          {action.cta}
-          <span className="ml-1 font-mono text-[10px] opacity-70">· soon</span>
-        </Button>
-      </div>
-    </>
   );
 }

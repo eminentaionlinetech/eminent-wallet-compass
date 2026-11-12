@@ -29,6 +29,13 @@
       "when": 1794387735667,
       "tag": "0003_receipts_kyc_documents_audit_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794456876944,
+      "tag": "0004_kyc_tiers_and_transaction_pins",
+      "breakpoints": true
     }
   ]
 }

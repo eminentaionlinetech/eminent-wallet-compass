@@ -1,14 +1,19 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Camera, LogOut, Pencil, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Camera, KeyRound, LogOut, Pencil, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 
 import { KycBadge } from "@/components/KycBadge";
+import { TierBadge } from "@/components/kyc/TierBadge";
+import { PinDialog } from "@/components/security/PinDialog";
+import { Placeholder } from "@/components/shell/Placeholder";
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { getCountry } from "@/lib/countries";
+import { kycStatusFor, TIER_BENEFITS } from "@/lib/kyc";
+import { useKyc, usePinStatus } from "@/lib/kyc-queries";
 import { displayName, profileQueryOptions } from "@/lib/profile";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/validation";
 
@@ -35,6 +40,9 @@ function Profile() {
   const { signOut } = useAuth();
   const name = displayName(profile);
   const country = getCountry(profile?.country);
+  const { data: kyc, tier, mode, isPending: kycPending } = useKyc();
+  const { data: pin, isPending: pinPending } = usePinStatus();
+  const [pinOpen, setPinOpen] = useState(false);
 
   const rows: [string, string][] = [
     ["Legal name", [profile?.legal_first_name, profile?.legal_middle_name, profile?.legal_last_name].filter(Boolean).join(" ")],
@@ -66,21 +74,61 @@ function Profile() {
         <SectionCard className="lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">KYC / Verification Status</p>
-              <div className="mt-2">
-                <KycBadge status={profile?.kyc_status ?? "not_started"} />
-              </div>
-              <p className="mt-3 max-w-md text-sm text-muted-foreground">
-                Verify your identity to unlock higher limits and transfers. Identity checks open soon.
+              <p className="text-xs font-medium text-muted-foreground">
+                KYC / Verification Status · {mode === "live" ? "Live" : "Test"} mode
               </p>
+              {kycPending ? (
+                <Placeholder className="mt-2 h-7 w-64 rounded-full" />
+              ) : (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <TierBadge tier={tier} />
+                  <KycBadge status={kycStatusFor(kyc?.idStatus)} />
+                </div>
+              )}
+              <p className="mt-3 max-w-md text-sm text-muted-foreground">{TIER_BENEFITS[tier]}</p>
             </div>
-            <Button disabled className="rounded-lg">
-              <ShieldCheck className="size-4" />
-              Start verification
+            <Button asChild className="rounded-lg">
+              <Link to="/verify">
+                <ShieldCheck className="size-4" />
+                {tier === 2 ? "View verification" : kyc ? "Continue verification" : "Start verification"}
+              </Link>
             </Button>
           </div>
         </SectionCard>
       </div>
+
+      <section id="security" className="scroll-mt-20">
+        <SectionCard title="Security settings">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
+                <KeyRound className="size-[18px]" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Transaction PIN</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {pinPending
+                    ? "Checking…"
+                    : pin?.lockedUntil
+                      ? `Locked after too many wrong tries. Try again after ${new Date(pin.lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
+                      : pin?.isSet
+                        ? `Set · required for every transfer and withdrawal${pin.updatedAt ? ` · last changed ${new Date(pin.updatedAt).toLocaleDateString()}` : ""}`
+                        : "Not set. You'll need a 4-digit PIN to send money or withdraw."}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant={pin?.isSet ? "outline" : "default"}
+              className="rounded-lg"
+              disabled={pinPending || !!pin?.lockedUntil}
+              onClick={() => setPinOpen(true)}
+            >
+              {pin?.isSet ? "Change PIN" : "Set up PIN"}
+            </Button>
+          </div>
+        </SectionCard>
+      </section>
+      <PinDialog open={pinOpen} onOpenChange={setPinOpen} hasPin={!!pin?.isSet} />
 
       <SectionCard
         title="Personal details"

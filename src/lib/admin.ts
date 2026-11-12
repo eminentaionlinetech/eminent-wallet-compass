@@ -8,6 +8,12 @@ export const AUDIT_ACTIONS = [
   { action: "kyc.document_submitted", label: "KYC documents submitted" },
   { action: "kyc.document_reviewed", label: "KYC documents reviewed" },
   { action: "kyc.status_changed", label: "KYC status changes" },
+  { action: "kyc.identity_submitted", label: "ID numbers submitted" },
+  { action: "kyc.liveness_checked", label: "Face liveness checks" },
+  { action: "kyc.tier_changed", label: "KYC tier changes" },
+  { action: "security.pin_set", label: "Transaction PINs set" },
+  { action: "security.pin_changed", label: "Transaction PINs changed" },
+  { action: "security.pin_locked", label: "PIN lockouts" },
   { action: "role.granted", label: "Roles granted" },
   { action: "role.revoked", label: "Roles revoked" },
 ] as const;

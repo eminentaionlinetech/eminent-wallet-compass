@@ -184,6 +184,8 @@ export const submitEnvelopeSchema = z.object({
   idempotencyKey: z.string().uuid(),
   /** Test mode only: lets testers see how a provider timeout is handled. Ignored in Live. */
   testScenario: z.enum(["normal", "timeout"]).default("normal"),
+  /** Transaction PIN; required for transfers and withdrawals. Checked server-side, never stored. */
+  pin: z.string().regex(/^\d{4}$/).optional(),
   request: submitTransactionSchema,
 });
 
@@ -220,7 +222,16 @@ export type SubmitOutcome =
   | "submitted"
   | "provider_timeout"
   | "insufficient_funds"
+  | "kyc_required"
+  | "pin_not_set"
+  | "pin_invalid"
+  | "pin_locked"
   | "error";
+
+/** Transfers and withdrawals need Tier 1 and the transaction PIN; deposits need neither. */
+export function needsAuthorisation(kind: TxKind): boolean {
+  return kind === "send" || kind === "withdrawal";
+}
 
 export type SubmitResult = {
   outcome: SubmitOutcome;
@@ -232,6 +243,7 @@ export type SubmitResult = {
     providerReference: string | null;
     createdAt: string;
   } | null;
+  pin?: { attemptsLeft?: number; lockedUntil?: string };
 };
 
 export const STATUS_LABELS: Record<TxStatus, string> = {

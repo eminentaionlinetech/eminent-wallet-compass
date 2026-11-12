@@ -44,3 +44,6 @@ use the editor.
 - Audit logs (`public.audit_logs`) are written only by database triggers on money, profile, KYC and role tables; admins can read them, nobody writes them from app code — why: an audit trail must not depend on app code remembering to log.
 - Admin data and actions go through `src/lib/admin.functions.ts`, which checks `has_role` with the caller's own session before using the service-role client — why: hiding the Admin link is not security.
 - KYC documents (`public.kyc_documents`) are read-only for owners/admins; only the admin review server function changes their status and the profile's KYC status.
+- KYC tiers live in `public.kyc_verifications` per user and environment (tier is a generated column; only masked ID numbers are stored); rules and ID formats in `src/lib/kyc.ts`, writes only via `src/lib/kyc.functions.ts` — why: raw BVN/NIN must never be stored and test verification must never unlock Live.
+- Transaction PINs are bcrypt-hashed in `public.transaction_pins` (users can read only status columns) and set/checked only by service-role SQL functions; `submitTransaction` enforces Tier 1 + PIN for send/withdrawal — why: browser-only gating isn't security.
+- Face liveness in Live goes through `src/lib/liveness.ts` (`getLivenessSdk`), which returns null until a licensed SDK is connected.
