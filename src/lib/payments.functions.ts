@@ -2,9 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+import { isUnlocked } from "./kyc";
+import { checkPin, fetchTier } from "./kyc.server";
 import {
   initialStatus,
   methodOf,
+  needsAuthorisation,
   quoteRequest,
   submitEnvelopeSchema,
   type SubmitResult,
@@ -50,6 +53,18 @@ export const submitTransaction = createServerFn({ method: "POST" })
     const { request, environment, idempotencyKey } = data;
     const q = quoteRequest(request);
     const { status, providerStatus } = initialStatus(environment);
+
+    // Transfers and withdrawals: Tier 1 verification for this environment, then the PIN.
+    if (needsAuthorisation(request.kind)) {
+      const tier = await fetchTier(context.supabase, context.userId, environment);
+      if (!isUnlocked(request.kind === "send" ? "send" : "withdraw", tier)) {
+        return { outcome: "kyc_required", transaction: null };
+      }
+      const pin = await checkPin(context.userId, data.pin);
+      if (pin.result === "not_set") return { outcome: "pin_not_set", transaction: null };
+      if (pin.result === "invalid") return { outcome: "pin_invalid", transaction: null, pin: { attemptsLeft: pin.attemptsLeft } };
+      if (pin.result === "locked") return { outcome: "pin_locked", transaction: null, pin: { lockedUntil: pin.lockedUntil } };
+    }
 
     const counterparty =
       request.kind === "send"

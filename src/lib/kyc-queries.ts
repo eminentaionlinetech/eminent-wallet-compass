@@ -68,5 +68,5 @@ export function useKyc() {
 
 export function usePinStatus() {
   const { user } = useAuth();
-  return useQuery({ ...pinStatusQueryOptions(user?.id ?? "", ), enabled: !!user });
+  return useQuery({ ...pinStatusQueryOptions(user?.id ?? ""), enabled: !!user });
 }
