@@ -4,4 +4,5 @@
 - [x] Face Liveness Check step (simulated in Test, SDK placeholder in Live)
 - [x] Tier badge on Dashboard + Profile; lock Generate Account Number / Send / Withdraw below Tier 1 (UI + server)
 - [x] Security Settings: set/change 4-digit PIN modal; PIN required to authorise send/withdraw (server-checked)
-- [x] Tests for rules; browser check
+- [x] Tests for rules
+- [ ] Browser check of verify, PIN and locked flows (not done yet)
