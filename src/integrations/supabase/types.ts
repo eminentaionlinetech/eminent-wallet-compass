@@ -94,6 +94,56 @@ export type Database = {
           },
         ]
       }
+      kyc_verifications: {
+        Row: {
+          country: string
+          created_at: string
+          environment: string
+          id_documents: Json
+          id_status: string
+          id_submitted_at: string | null
+          liveness_checked_at: string | null
+          liveness_status: string
+          tier: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          country: string
+          created_at?: string
+          environment: string
+          id_documents?: Json
+          id_status?: string
+          id_submitted_at?: string | null
+          liveness_checked_at?: string | null
+          liveness_status?: string
+          tier?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          environment?: string
+          id_documents?: Json
+          id_status?: string
+          id_submitted_at?: string | null
+          liveness_checked_at?: string | null
+          liveness_status?: string
+          tier?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kyc_verifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
@@ -153,6 +203,41 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      transaction_pins: {
+        Row: {
+          created_at: string
+          failed_attempts: number
+          locked_until: string | null
+          pin_hash: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          failed_attempts?: number
+          locked_until?: string | null
+          pin_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          failed_attempts?: number
+          locked_until?: string | null
+          pin_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_pins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -338,6 +423,14 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      set_transaction_pin: {
+        Args: { _current_pin: string; _pin: string; _user_id: string }
+        Returns: Json
+      }
+      verify_transaction_pin: {
+        Args: { _pin: string; _user_id: string }
+        Returns: Json
       }
     }
     Enums: {
