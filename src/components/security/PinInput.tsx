@@ -17,11 +17,11 @@ export function PinInput({
 }: {
   value: string;
   onChange: (v: string) => void;
-  onComplete?: (v: string) => void;
-  autoFocus?: boolean;
-  disabled?: boolean;
-  invalid?: boolean;
-  id?: string;
+  onComplete?: ((v: string) => void) | undefined;
+  autoFocus?: boolean | undefined;
+  disabled?: boolean | undefined;
+  invalid?: boolean | undefined;
+  id?: string | undefined;
   label: string;
 }) {
   return (
@@ -32,7 +32,7 @@ export function PinInput({
       maxLength={PIN_LENGTH}
       value={value}
       onChange={onChange}
-      onComplete={onComplete}
+      {...(onComplete ? { onComplete } : {})}
       pattern={REGEXP_ONLY_DIGITS}
       inputMode="numeric"
       autoComplete="off"
@@ -45,7 +45,7 @@ export function PinInput({
   );
 }
 
-function PinSlots({ invalid }: { invalid?: boolean }) {
+function PinSlots({ invalid }: { invalid?: boolean | undefined }) {
   const ctx = useContext(OTPInputContext);
   return (
     <>

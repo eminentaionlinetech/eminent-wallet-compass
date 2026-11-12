@@ -34,7 +34,7 @@ export function IdentityStep({
   mode: AppMode;
   defaultCountry: string;
   onDone: () => void;
-  onCancel?: () => void;
+  onCancel?: (() => void) | undefined;
 }) {
   const queryClient = useQueryClient();
   const submit = useServerFn(submitIdentity);
