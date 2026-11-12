@@ -61,7 +61,7 @@ function PinSlots({ invalid }: { invalid?: boolean }) {
           {slot.char ? (
             <span className="size-3 rounded-full bg-foreground" />
           ) : slot.hasFakeCaret ? (
-            <span className="h-5 w-px animate-caret-blink bg-foreground" />
+            <span className="h-5 w-px animate-pulse bg-foreground" />
           ) : null}
         </div>
       ))}

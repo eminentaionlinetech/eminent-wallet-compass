@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Hourglass, Loader2, PlugZap, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Hourglass, KeyRound, Loader2, PlugZap, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
+import { PinDialog } from "@/components/security/PinDialog";
+import { PinInput } from "@/components/security/PinInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useApp } from "@/lib/app-context";
@@ -12,12 +14,15 @@ import {
   FEES_BPS,
   METHOD_LABELS,
   methodOf,
+  needsAuthorisation,
   quoteRequest,
   type SubmitResult,
   type TransactionRequest,
 } from "@/lib/payments";
 import { submitTransaction } from "@/lib/payments.functions";
+import { usePinStatus } from "@/lib/kyc-queries";
 import { displayName, profileQueryOptions } from "@/lib/profile";
+import { pinErrorMessage } from "@/lib/security";
 import { cn } from "@/lib/utils";
 import { CURRENCIES, formatMoney } from "@/lib/wallet";
 
@@ -57,6 +62,10 @@ export function TransactionReview({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [tx, setTx] = useState<SubmitResult["transaction"]>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pin, setPin] = useState("");
+  const [pinDialogOpen, setPinDialogOpen] = useState(false);
+  const needsPin = needsAuthorisation(request.kind);
+  const { data: pinStatus, isPending: pinPending } = usePinStatus();
 
   const q = quoteRequest(request);
   const noun = NOUN[request.kind];
@@ -72,7 +81,9 @@ export function TransactionReview({
     setSubmitError(null);
     try {
       const result = await Promise.race([
-        submit({ data: { environment: mode, idempotencyKey, testScenario: scenario, request } }),
+        submit({
+          data: { environment: mode, idempotencyKey, testScenario: scenario, request, pin: needsPin ? pin : undefined },
+        }),
         new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), CLIENT_TIMEOUT_MS)),
       ]);
       if (result === "timeout") {
@@ -80,6 +91,20 @@ export function TransactionReview({
         setPhase("result");
       } else if (result.outcome === "insufficient_funds") {
         setSubmitError("Your available balance is too low for this. Nothing was sent.");
+        setPhase("confirm");
+      } else if (result.outcome === "kyc_required") {
+        setSubmitError("Your identity isn't verified to Tier 1 in this mode, so this can't be authorised. Nothing was sent.");
+        setPhase("confirm");
+      } else if (result.outcome === "pin_not_set") {
+        setSubmitError(pinErrorMessage({ result: "not_set" }));
+        setPhase("confirm");
+      } else if (result.outcome === "pin_invalid") {
+        setPin("");
+        setSubmitError(pinErrorMessage({ result: "invalid", attemptsLeft: result.pin?.attemptsLeft ?? 0 }));
+        setPhase("confirm");
+      } else if (result.outcome === "pin_locked") {
+        setPin("");
+        setSubmitError(pinErrorMessage({ result: "locked", lockedUntil: result.pin?.lockedUntil ?? new Date().toISOString() }));
         setPhase("confirm");
       } else if (result.outcome === "error") {
         setSubmitError(`We couldn't submit this ${noun}. Nothing was sent — please try again.`);
@@ -95,6 +120,7 @@ export function TransactionReview({
     } finally {
       void queryClient.invalidateQueries({ queryKey: ["wallet-transactions"] });
       void queryClient.invalidateQueries({ queryKey: ["wallet-balances"] });
+      if (needsPin) void queryClient.invalidateQueries({ queryKey: ["pin-status"] });
     }
   }
 
@@ -202,6 +228,40 @@ export function TransactionReview({
             </span>
           </label>
 
+          {needsPin && (
+            <div className="rounded-xl border p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <KeyRound className="size-4 text-muted-foreground" />
+                <p className="text-sm font-semibold text-foreground">Transaction PIN</p>
+              </div>
+              {pinPending ? null : !pinStatus?.isSet ? (
+                <div className="space-y-3">
+                  <p className="text-[13px] text-muted-foreground">
+                    You need a 4-digit transaction PIN to authorise transfers and withdrawals.
+                  </p>
+                  <Button type="button" variant="outline" className="w-full" onClick={() => setPinDialogOpen(true)}>
+                    Set up PIN
+                  </Button>
+                </div>
+              ) : pinStatus.lockedUntil ? (
+                <p className="text-[13px] text-destructive">
+                  {pinErrorMessage({ result: "locked", lockedUntil: pinStatus.lockedUntil })}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  <PinInput
+                    label="Enter your 4-digit transaction PIN"
+                    value={pin}
+                    onChange={setPin}
+                    disabled={phase === "submitting"}
+                    invalid={!!submitError && pin.length === 0}
+                  />
+                  <p className="text-center text-xs text-muted-foreground">Enter your PIN to authorise</p>
+                </div>
+              )}
+            </div>
+          )}
+
           {submitError && <Notice tone="danger" title="Not submitted">{submitError}</Notice>}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
@@ -209,7 +269,10 @@ export function TransactionReview({
               <ArrowLeft className="size-4" />
               Back
             </Button>
-            <Button onClick={run} disabled={!agreed || phase === "submitting"}>
+            <Button
+              onClick={run}
+              disabled={!agreed || phase === "submitting" || (needsPin && (pin.length !== 4 || !pinStatus?.isSet || !!pinStatus.lockedUntil))}
+            >
               {phase === "submitting" ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
@@ -225,6 +288,8 @@ export function TransactionReview({
           </div>
         </>
       )}
+
+      {needsPin && <PinDialog open={pinDialogOpen} onOpenChange={setPinDialogOpen} hasPin={!!pinStatus?.isSet} />}
     </div>
   );
 }
@@ -336,6 +401,10 @@ function ResultView({
       body: `We haven't heard back yet, so this ${noun} may still be processing. Check its status before trying again — checking won't create a duplicate.`,
     },
     insufficient_funds: { icon: PlugZap, title: "", body: "" },
+    kyc_required: { icon: PlugZap, title: "", body: "" },
+    pin_not_set: { icon: PlugZap, title: "", body: "" },
+    pin_invalid: { icon: PlugZap, title: "", body: "" },
+    pin_locked: { icon: PlugZap, title: "", body: "" },
     error: { icon: PlugZap, title: "", body: "" },
   }[outcome];
 
