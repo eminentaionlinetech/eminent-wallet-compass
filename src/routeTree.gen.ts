@@ -19,6 +19,7 @@ import { Route as AuthenticatedOnboardedAdminRouteImport } from './routes/_authe
 import { Route as AuthenticatedOnboardedAnalyticsRouteImport } from './routes/_authenticated/_onboarded/analytics'
 import { Route as AuthenticatedOnboardedProfileRouteImport } from './routes/_authenticated/_onboarded/profile'
 import { Route as AuthenticatedOnboardedTransactionsRouteImport } from './routes/_authenticated/_onboarded/transactions'
+import { Route as AuthenticatedOnboardedVerifyRouteImport } from './routes/_authenticated/_onboarded/verify'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -74,6 +75,12 @@ const AuthenticatedOnboardedTransactionsRoute =
     path: '/transactions',
     getParentRoute: () => AuthenticatedOnboardedRouteRoute,
   } as any)
+const AuthenticatedOnboardedVerifyRoute =
+  AuthenticatedOnboardedVerifyRouteImport.update({
+    id: '/verify',
+    path: '/verify',
+    getParentRoute: () => AuthenticatedOnboardedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedOnboardedIndexRoute
@@ -84,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
   '/profile': typeof AuthenticatedOnboardedProfileRoute
   '/transactions': typeof AuthenticatedOnboardedTransactionsRoute
+  '/verify': typeof AuthenticatedOnboardedVerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedOnboardedIndexRoute
@@ -94,6 +102,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
   '/profile': typeof AuthenticatedOnboardedProfileRoute
   '/transactions': typeof AuthenticatedOnboardedTransactionsRoute
+  '/verify': typeof AuthenticatedOnboardedVerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -106,6 +115,7 @@ export interface FileRoutesById {
   '/_authenticated/_onboarded/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
   '/_authenticated/_onboarded/profile': typeof AuthenticatedOnboardedProfileRoute
   '/_authenticated/_onboarded/transactions': typeof AuthenticatedOnboardedTransactionsRoute
+  '/_authenticated/_onboarded/verify': typeof AuthenticatedOnboardedVerifyRoute
   '/_authenticated/_onboarded/': typeof AuthenticatedOnboardedIndexRoute
 }
 export interface FileRouteTypes {
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/profile'
     | '/transactions'
+    | '/verify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/profile'
     | '/transactions'
+    | '/verify'
   id:
     | '__root__'
     | '/_authenticated'
@@ -140,6 +152,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_onboarded/analytics'
     | '/_authenticated/_onboarded/profile'
     | '/_authenticated/_onboarded/transactions'
+    | '/_authenticated/_onboarded/verify'
     | '/_authenticated/_onboarded/'
   fileRoutesById: FileRoutesById
 }
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardedTransactionsRouteImport
       parentRoute: typeof AuthenticatedOnboardedRouteRoute
     }
+    '/_authenticated/_onboarded/verify': {
+      id: '/_authenticated/_onboarded/verify'
+      path: '/verify'
+      fullPath: '/verify'
+      preLoaderRoute: typeof AuthenticatedOnboardedVerifyRouteImport
+      parentRoute: typeof AuthenticatedOnboardedRouteRoute
+    }
   }
 }
 
@@ -229,6 +249,7 @@ interface AuthenticatedOnboardedRouteRouteChildren {
   AuthenticatedOnboardedAnalyticsRoute: typeof AuthenticatedOnboardedAnalyticsRoute
   AuthenticatedOnboardedProfileRoute: typeof AuthenticatedOnboardedProfileRoute
   AuthenticatedOnboardedTransactionsRoute: typeof AuthenticatedOnboardedTransactionsRoute
+  AuthenticatedOnboardedVerifyRoute: typeof AuthenticatedOnboardedVerifyRoute
   AuthenticatedOnboardedIndexRoute: typeof AuthenticatedOnboardedIndexRoute
 }
 
@@ -239,6 +260,7 @@ const AuthenticatedOnboardedRouteRouteChildren: AuthenticatedOnboardedRouteRoute
     AuthenticatedOnboardedProfileRoute: AuthenticatedOnboardedProfileRoute,
     AuthenticatedOnboardedTransactionsRoute:
       AuthenticatedOnboardedTransactionsRoute,
+    AuthenticatedOnboardedVerifyRoute: AuthenticatedOnboardedVerifyRoute,
     AuthenticatedOnboardedIndexRoute: AuthenticatedOnboardedIndexRoute,
   }
 

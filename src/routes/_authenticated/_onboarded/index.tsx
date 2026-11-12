@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDownLeft, ArrowUpRight, Clock, ReceiptText, ShieldCheck } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Clock, Lock, ReceiptText, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
+import { TierBadge } from "@/components/kyc/TierBadge";
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
 import { Placeholder, PlaceholderRow } from "@/components/shell/Placeholder";
 import { ReceiptDialog } from "@/components/transactions/ReceiptDialog";
@@ -12,6 +13,8 @@ import { WALLET_ACTIONS, type WalletActionId } from "@/components/wallet/wallet-
 import { WalletActionPanel } from "@/components/wallet/WalletActionPanel";
 import { useApp } from "@/lib/app-context";
 import { useAuth } from "@/lib/auth";
+import { isUnlocked, TIER_LABELS } from "@/lib/kyc";
+import { useKyc } from "@/lib/kyc-queries";
 import { transactionsQueryOptions, type TransactionRow } from "@/lib/transactions";
 import { balanceFor, balancesQueryOptions, CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
@@ -49,6 +52,9 @@ function Dashboard() {
   const balance = balanceFor(rows, currency);
   const currencyName = CURRENCIES.find((c) => c.code === currency)?.name;
   const live = mode === "live";
+  const { tier, isPending: kycPending } = useKyc();
+  const lockedOf = (id: WalletActionId) =>
+    !kycPending && (id === "send" || id === "withdraw") && !isUnlocked(id, tier);
 
   const stats = [
     { label: "Pending", value: balance.pending_minor, icon: Clock },
@@ -58,7 +64,39 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Overview" title="Dashboard" description="Your wallet at a glance." />
+      <PageHeader
+        eyebrow="Overview"
+        title="Dashboard"
+        description="Your wallet at a glance."
+        actions={
+          kycPending ? (
+            <Placeholder className="h-7 w-44 rounded-full" />
+          ) : (
+            <Link to="/verify" aria-label={`KYC Tier ${tier}, ${TIER_LABELS[tier]}. Open verification`} className="self-start sm:self-auto">
+              <TierBadge tier={tier} />
+            </Link>
+          )
+        }
+      />
+
+      {!kycPending && tier === 0 && (
+        <Link
+          to="/verify"
+          className="group flex animate-page-in items-center gap-3 rounded-2xl border border-warning/60 bg-warning/15 p-4 transition-colors hover:bg-warning/25"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-warning text-warning-foreground">
+            <Lock className="size-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-foreground">Verify your identity to unlock Tier 1</span>
+            <span className="block text-xs text-foreground/70">
+              Send Money, Withdraw and Generate Account Number are locked until your ID number is verified
+              {live ? " in Live mode." : ". In Test mode you can simulate it."}
+            </span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-foreground/60 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      )}
 
       <section
         aria-labelledby="balance-heading"
@@ -113,20 +151,29 @@ function Dashboard() {
         </dl>
 
         <div className="mt-6 grid grid-cols-4 gap-2 md:max-w-xl md:gap-3">
-          {WALLET_ACTIONS.map((a) => (
+          {WALLET_ACTIONS.map((a) => {
+            const locked = lockedOf(a.id);
+            return (
             <button
               key={a.id}
               type="button"
               onClick={() => setOpenAction(a.id)}
               aria-haspopup="dialog"
+              aria-label={locked ? `${a.label} (locked until Tier 1)` : undefined}
               className="group flex flex-col items-center gap-2 rounded-2xl bg-inverse-foreground/[0.06] px-1 py-3 text-[11px] font-semibold text-inverse-foreground/85 transition-colors duration-200 hover:bg-inverse-foreground/[0.12] hover:text-inverse-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="flex size-10 items-center justify-center rounded-full bg-inverse-foreground/10 transition-colors duration-200 group-hover:bg-success group-hover:text-success-foreground">
-                <a.icon className="size-[18px]" />
+              <span className="relative flex size-10 items-center justify-center rounded-full bg-inverse-foreground/10 transition-colors duration-200 group-hover:bg-success group-hover:text-success-foreground">
+                <a.icon className={cn("size-[18px]", locked && "opacity-50")} />
+                {locked && (
+                  <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-inverse bg-warning text-warning-foreground">
+                    <Lock className="size-2.5" />
+                  </span>
+                )}
               </span>
               <span className="text-center leading-tight">{a.label}</span>
             </button>
-          ))}
+            );
+          })}
         </div>
       </section>
 
