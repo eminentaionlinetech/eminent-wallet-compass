@@ -118,11 +118,8 @@ function AccountCard({ account }: { account: VirtualAccount }) {
           )}
         </div>
 
-        <p className="mt-5 font-mono text-[10px] tracking-wider text-inverse-muted uppercase">Account number</p>
-        <div className="mt-1 flex items-center justify-between gap-3">
-          <p className="font-mono text-2xl font-semibold tracking-wider tabular md:text-[1.7rem]">
-            {formatAccountNumber(account.accountNumber)}
-          </p>
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <p className="font-mono text-[10px] tracking-wider text-inverse-muted uppercase">Account number</p>
           <button
             type="button"
             onClick={copy}
@@ -138,6 +135,9 @@ function AccountCard({ account }: { account: VirtualAccount }) {
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
+        <p className="mt-1 font-mono text-2xl font-semibold tracking-wider whitespace-nowrap tabular">
+          {formatAccountNumber(account.accountNumber)}
+        </p>
 
         <div className="mt-5 border-t border-inverse-foreground/10 pt-3">
           <p className="font-mono text-[10px] tracking-wider text-inverse-muted uppercase">Account name</p>
