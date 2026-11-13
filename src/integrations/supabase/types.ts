@@ -159,10 +159,13 @@ export type Database = {
           legal_last_name: string | null
           legal_middle_name: string | null
           phone: string | null
+          phone_key: string | null
           postal_code: string | null
           setup_completed_at: string | null
           state_region: string | null
           updated_at: string
+          username: string | null
+          wallet_id: string | null
         }
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
@@ -178,10 +181,13 @@ export type Database = {
           legal_last_name?: string | null
           legal_middle_name?: string | null
           phone?: string | null
+          phone_key?: string | null
           postal_code?: string | null
           setup_completed_at?: string | null
           state_region?: string | null
           updated_at?: string
+          username?: string | null
+          wallet_id?: string | null
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type"]
@@ -197,10 +203,13 @@ export type Database = {
           legal_last_name?: string | null
           legal_middle_name?: string | null
           phone?: string | null
+          phone_key?: string | null
           postal_code?: string | null
           setup_completed_at?: string | null
           state_region?: string | null
           updated_at?: string
+          username?: string | null
+          wallet_id?: string | null
         }
         Relationships: []
       }
@@ -256,6 +265,53 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      virtual_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          created_at: string
+          environment: string
+          provider: string
+          provider_reference: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          created_at?: string
+          environment: string
+          provider: string
+          provider_reference?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_name?: string
+          created_at?: string
+          environment?: string
+          provider?: string
+          provider_reference?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "virtual_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wallet_balances: {
         Row: {
@@ -417,6 +473,7 @@ export type Database = {
         }
       }
       generate_tx_reference: { Args: never; Returns: string }
+      generate_wallet_id: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

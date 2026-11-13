@@ -36,6 +36,13 @@
       "when": 1794456876944,
       "tag": "0004_kyc_tiers_and_transaction_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794545279633,
+      "tag": "0005_wallet_handles_and_virtual_accounts",
+      "breakpoints": true
     }
   ]
 }
