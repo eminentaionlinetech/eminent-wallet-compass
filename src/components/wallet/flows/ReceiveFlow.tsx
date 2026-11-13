@@ -45,7 +45,7 @@ export function ReceiveFlow({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <p className="mt-2 text-xs text-muted-foreground">
-          Other users can send to your Wallet ID, @username or phone number — free and instant to look up.
+          Other users can send to your Wallet ID, @username or phone number, with no transfer fee.
         </p>
       </div>
 
