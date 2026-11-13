@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 
 import { KycBadge } from "@/components/KycBadge";
+import { WalletHandlesCard } from "@/components/profile/WalletHandlesCard";
 import { TierBadge } from "@/components/kyc/TierBadge";
 import { PinDialog } from "@/components/security/PinDialog";
 import { Placeholder } from "@/components/shell/Placeholder";
@@ -96,6 +97,8 @@ function Profile() {
           </div>
         </SectionCard>
       </div>
+
+      <WalletHandlesCard key={profile?.username ?? ""} profile={profile} userId={user.id} />
 
       <section id="security" className="scroll-mt-20">
         <SectionCard title="Security settings">

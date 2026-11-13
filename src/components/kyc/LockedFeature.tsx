@@ -17,7 +17,7 @@ export function LockedFeature({
   feature: GatedFeature;
   tier: KycTier;
   live: boolean;
-  onNavigate?: () => void;
+  onNavigate?: (() => void) | undefined;
   compact?: boolean;
 }) {
   const f = GATED_FEATURES[feature];

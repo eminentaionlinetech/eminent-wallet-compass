@@ -1,20 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 import {
   identitySubmissionSchema,
-  isUnlocked,
   livenessSubmissionSchema,
   maskId,
   normalizeId,
-  testAccountNumber,
   type IdStatus,
   type LivenessStatus,
   type MaskedDocument,
 } from "./kyc";
-import { fetchTier } from "./kyc.server";
 
 /**
  * Records an identity-number check. Raw numbers live only in this request: only masks are stored
@@ -91,37 +86,3 @@ export const resetTestVerification = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
-
-/**
- * Generate Account Number: locked below Tier 1. Test returns a sandbox number that can't receive
- * real money; Live needs a banking provider, which isn't connected yet.
- */
-export const generateAccountNumber = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ environment: z.enum(["test", "live"]) }).parse(input))
-  .handler(
-    async ({
-      data,
-      context,
-    }): Promise<
-      | { outcome: "kyc_required" | "provider_required" }
-      | { outcome: "generated"; accountNumber: string; bankName: string; accountName: string }
-    > => {
-      const tier = await fetchTier(context.supabase, context.userId, data.environment);
-      if (!isUnlocked("account_number", tier)) return { outcome: "kyc_required" };
-      if (data.environment === "live") return { outcome: "provider_required" };
-
-      const { data: profile } = await context.supabase
-        .from("profiles")
-        .select("legal_first_name, legal_last_name")
-        .eq("id", context.userId)
-        .maybeSingle();
-      const name = [profile?.legal_first_name, profile?.legal_last_name].filter(Boolean).join(" ") || "Eminent Wallet user";
-      return {
-        outcome: "generated",
-        accountNumber: await testAccountNumber(context.userId),
-        bankName: "Eminent Sandbox Bank (test)",
-        accountName: name,
-      };
-    },
-  );

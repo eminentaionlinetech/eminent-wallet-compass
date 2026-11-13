@@ -3,6 +3,9 @@ import type { AppMode } from "./nav";
 export const AUDIT_ACTIONS = [
   { action: "account.created", label: "Accounts created" },
   { action: "account.setup_completed", label: "Account setups completed" },
+  { action: "account.username_changed", label: "Usernames changed" },
+  { action: "account.virtual_account_created", label: "Bank account numbers issued" },
+  { action: "account.virtual_account_status_changed", label: "Bank account number status changes" },
   { action: "transaction.created", label: "Transactions submitted" },
   { action: "transaction.status_changed", label: "Transaction status changes" },
   { action: "kyc.document_submitted", label: "KYC documents submitted" },

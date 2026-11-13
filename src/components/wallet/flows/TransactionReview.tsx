@@ -106,6 +106,9 @@ export function TransactionReview({
         setPin("");
         setSubmitError(pinErrorMessage({ result: "locked", lockedUntil: result.pin?.lockedUntil ?? new Date().toISOString() }));
         setPhase("confirm");
+      } else if (result.outcome === "recipient_not_found") {
+        setSubmitError("We couldn't confirm this recipient's wallet any more. Go back and look them up again. Nothing was sent.");
+        setPhase("confirm");
       } else if (result.outcome === "error") {
         setSubmitError(`We couldn't submit this ${noun}. Nothing was sent — please try again.`);
         setPhase("confirm");
@@ -405,6 +408,7 @@ function ResultView({
     pin_not_set: { icon: PlugZap, title: "", body: "" },
     pin_invalid: { icon: PlugZap, title: "", body: "" },
     pin_locked: { icon: PlugZap, title: "", body: "" },
+    recipient_not_found: { icon: PlugZap, title: "", body: "" },
     error: { icon: PlugZap, title: "", body: "" },
   }[outcome];
 
