@@ -80,7 +80,7 @@ export function VirtualAccountCard({ onNavigate }: { onNavigate?: () => void }) 
           </Notice>
         </div>
       )}
-      <Button className="mt-4 w-full" onClick={run} disabled={busy}>
+      <Button className="mt-4 h-auto min-h-9 w-full py-2 whitespace-normal" onClick={run} disabled={busy}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
         Generate Bank Account Number
       </Button>

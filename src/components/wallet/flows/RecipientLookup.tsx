@@ -9,6 +9,7 @@ import { useApp } from "@/lib/app-context";
 import {
   LOOKUP_LABELS,
   LOOKUP_METHODS,
+  LOOKUP_NOUNS,
   LOOKUP_PLACEHOLDERS,
   lookupErrorMessage,
   normalizeHandle,
@@ -83,7 +84,7 @@ export function RecipientLookup({ onFound }: { onFound: (r: RecipientPreview) =>
         })}
       </div>
 
-      <Field label={`Recipient's ${LOOKUP_LABELS[by].replace("@", "").toLowerCase()}`} error={error ?? undefined}>
+      <Field label={`Recipient's ${LOOKUP_NOUNS[by]}`} error={error ?? undefined}>
         {(p) => (
           <TextInput
             {...p}

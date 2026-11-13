@@ -22,6 +22,13 @@ export const LOOKUP_PLACEHOLDERS: Record<LookupMethod, string> = {
   username: "@adaobi",
 };
 
+/** Lower-case noun for sentences: "that Wallet ID", "that phone number", "that username". */
+export const LOOKUP_NOUNS: Record<LookupMethod, string> = {
+  wallet_id: "Wallet ID",
+  phone: "phone number",
+  username: "username",
+};
+
 export const WALLET_ID_PATTERN = /^EW\d{8}$/;
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 
@@ -55,7 +62,7 @@ export function normalizeHandle(
   const value =
     by === "wallet_id" ? normalizeWalletId(raw) : by === "username" ? normalizeUsername(raw) : phoneLookupKey(raw);
   if (value) return { ok: true, value };
-  if (!raw.trim()) return { ok: false, error: `Enter the recipient's ${LOOKUP_LABELS[by].replace("@", "").toLowerCase()}` };
+  if (!raw.trim()) return { ok: false, error: `Enter the recipient's ${LOOKUP_NOUNS[by]}` };
   return {
     ok: false,
     error:
@@ -90,7 +97,7 @@ export type LookupResult =
 export function lookupErrorMessage(outcome: Exclude<LookupOutcome, "found">, by: LookupMethod): string {
   switch (outcome) {
     case "not_found":
-      return `No Eminent Wallet account matches that ${LOOKUP_LABELS[by].replace("@", "").toLowerCase()}. Check it and try again.`;
+      return `No Eminent Wallet account matches that ${LOOKUP_NOUNS[by]}. Check it and try again.`;
     case "ambiguous":
       return "More than one account uses that phone number. Ask the recipient for their Wallet ID or @username instead.";
     case "self":
