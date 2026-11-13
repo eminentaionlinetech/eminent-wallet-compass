@@ -3,7 +3,7 @@ import type { ZodError } from "zod";
 import { Field, TextInput } from "@/components/auth/fields";
 import { formatMoney, type CurrencyCode } from "@/lib/wallet";
 
-type FieldKey = "amountMinor" | "name" | "email" | "bankName" | "accountNumber" | "note" | "form";
+type FieldKey = "amountMinor" | "name" | "email" | "bankName" | "accountNumber" | "walletId" | "note" | "form";
 export type FieldErrors = Partial<Record<FieldKey, string>>;
 
 /** Maps zod issues to field names using the last path segment (e.g. recipient.name → name). */

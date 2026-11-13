@@ -208,7 +208,11 @@ export function SendMoneyFlow({ currency: initialCurrency, onClose }: { currency
             )}
           </Field>
 
-          {errors.form && <p className="text-xs text-destructive">{errors.form}</p>}
+          {(errors.walletId || errors.form) && (
+            <p role="alert" className="text-xs text-destructive">
+              {errors.walletId ?? errors.form}
+            </p>
+          )}
 
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onClose}>

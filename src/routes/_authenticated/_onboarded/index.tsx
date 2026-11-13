@@ -9,6 +9,7 @@ import { Placeholder, PlaceholderRow } from "@/components/shell/Placeholder";
 import { ReceiptDialog } from "@/components/transactions/ReceiptDialog";
 import { TransactionItem } from "@/components/transactions/TransactionItem";
 import { CurrencySelector } from "@/components/wallet/CurrencySelector";
+import { VirtualAccountCard } from "@/components/wallet/VirtualAccountCard";
 import { WALLET_ACTIONS, type WalletActionId } from "@/components/wallet/wallet-actions";
 import { WalletActionPanel } from "@/components/wallet/WalletActionPanel";
 import { useApp } from "@/lib/app-context";
@@ -177,7 +178,7 @@ function Dashboard() {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <SectionCard
           title="Recent transactions"
           className="lg:col-span-2"
@@ -210,18 +211,24 @@ function Dashboard() {
           )}
         </SectionCard>
 
-        <SectionCard
-          title="Security alerts"
-          action={<span className="text-xs font-semibold text-success">All clear</span>}
-        >
-          <EmptyState
-            icon={ShieldCheck}
-            tone="success"
-            title="No security alerts"
-            body="We'll flag new sign-ins, device changes and unusual transfers here."
-            rows={2}
-          />
-        </SectionCard>
+        <div className="space-y-4">
+          <SectionCard title="Bank account number">
+            <VirtualAccountCard />
+          </SectionCard>
+
+          <SectionCard
+            title="Security alerts"
+            action={<span className="text-xs font-semibold text-success">All clear</span>}
+          >
+            <EmptyState
+              icon={ShieldCheck}
+              tone="success"
+              title="No security alerts"
+              body="We'll flag new sign-ins, device changes and unusual transfers here."
+              rows={2}
+            />
+          </SectionCard>
+        </div>
       </div>
 
       <ReceiptDialog tx={receipt} onOpenChange={(open) => !open && setReceipt(null)} />
