@@ -1,8 +1,8 @@
-# Roadmap — KYC & Security upgrade
-- [x] KYC tier storage (per Test/Live) + Transaction PIN storage, with audit logging
-- [x] Verification page: country-based ID fields (BVN/NIN, Ghana Card, Kenya ID, passport/licence), masking, Test outcomes / Live "provider required"
-- [x] Face Liveness Check step (simulated in Test, SDK placeholder in Live)
-- [x] Tier badge on Dashboard + Profile; lock Generate Account Number / Send / Withdraw below Tier 1 (UI + server)
-- [x] Security Settings: set/change 4-digit PIN modal; PIN required to authorise send/withdraw (server-checked)
-- [x] Tests for rules
-- [ ] Browser check of verify, PIN and locked flows (not done yet)
+# Roadmap — Virtual accounts & wallet transfers
+- [ ] Wallet ID, @username and phone lookup on profiles; virtual bank accounts table (per Test/Live)
+- [ ] Virtual Account Card on Dashboard + Receive Money (Tier 1+, Test sandbox number, Live "Banking provider connection required")
+- [ ] Send Money: "Eminent Wallet Transfer" primary tab + "Bank Transfer"; send by Wallet ID / phone / @username
+- [ ] Recipient lookup (verified name + KYC badge) before amount; server re-checks the recipient on submit
+- [ ] Profile: show Wallet ID, set @username
+- [ ] Tests for lookup rules
+- [ ] Browser check of the new flows
