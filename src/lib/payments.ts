@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { WALLET_ID_PATTERN } from "./recipients";
 import { CURRENCIES, type CurrencyCode } from "./wallet";
 
 /**
@@ -148,10 +149,13 @@ export const bankCounterpartySchema = z.object({
   accountNumber: accountNumberSchema,
 });
 
+/**
+ * Wallet-to-wallet recipient: only the Wallet ID the sender confirmed after lookup. The server
+ * re-resolves it and fills in the name, so a browser can't attach a different name to an account.
+ */
 export const walletCounterpartySchema = z.object({
   type: z.literal("wallet"),
-  name: nameSchema,
-  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(255),
+  walletId: z.string().trim().toUpperCase().regex(WALLET_ID_PATTERN, "Look up the recipient first"),
 });
 
 export const submitTransactionSchema = z.discriminatedUnion("kind", [
@@ -226,6 +230,7 @@ export type SubmitOutcome =
   | "pin_not_set"
   | "pin_invalid"
   | "pin_locked"
+  | "recipient_not_found"
   | "error";
 
 /** Transfers and withdrawals need Tier 1 and the transaction PIN; deposits need neither. */

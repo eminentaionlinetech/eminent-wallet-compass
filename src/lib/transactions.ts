@@ -52,6 +52,8 @@ type Counterparty = {
   type?: string;
   name?: string;
   email?: string;
+  walletId?: string;
+  username?: string;
   bankName?: string;
   accountNumber?: string;
   method?: string;
@@ -60,6 +62,12 @@ type Counterparty = {
 export function counterpartyOf(tx: Pick<TransactionRow, "counterparty">): Counterparty {
   const c = tx.counterparty;
   return c && typeof c === "object" && !Array.isArray(c) ? (c as Counterparty) : {};
+}
+
+/** "@adaobi · EW12345678" for wallet recipients; older transfers stored an email instead. */
+export function walletHandle(c: Counterparty): string {
+  const id = c.walletId ?? c.email;
+  return [c.username ? `@${c.username}` : null, id].filter(Boolean).join(" · ") || "Eminent Wallet user";
 }
 
 function methodLabel(method: string): string {
@@ -78,7 +86,7 @@ export function describeTransaction(tx: Pick<TransactionRow, "type" | "method" |
   }
   return {
     title: `To ${c.name ?? "recipient"}`,
-    subtitle: c.type === "wallet" ? (c.email ?? methodLabel("wallet")) : bank || methodLabel(tx.method),
+    subtitle: c.type === "wallet" ? walletHandle(c) : bank || methodLabel(tx.method),
   };
 }
 
@@ -96,6 +104,8 @@ export function matchesSearch(tx: TransactionRow, query: string): boolean {
     subtitle,
     c.name,
     c.email,
+    c.walletId,
+    c.username,
     c.bankName,
     tx.note,
     tx.currency,

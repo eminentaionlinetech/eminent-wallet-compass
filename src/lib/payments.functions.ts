@@ -13,6 +13,7 @@ import {
   type SubmitResult,
   type TxStatus,
 } from "./payments";
+import { resolveRecipient } from "./recipients.server";
 import { PROVIDER_TIMEOUT_MS, ProviderTimeoutError, sandboxSubmit, withTimeout } from "./payments.server";
 
 type Row = {
@@ -66,14 +67,32 @@ export const submitTransaction = createServerFn({ method: "POST" })
       if (pin.result === "locked") return { outcome: "pin_locked", transaction: null, pin: { lockedUntil: pin.lockedUntil } };
     }
 
-    const counterparty =
-      request.kind === "send"
-        ? request.recipient
-        : request.kind === "withdrawal"
-          ? request.destination
-          : { type: "funding", method: request.method };
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Wallet transfers: re-check the recipient now and store the name from their account.
+    let counterparty: Record<string, string>;
+    if (request.kind === "send" && request.recipient.type === "wallet") {
+      const found = await resolveRecipient(supabaseAdmin, {
+        callerId: context.userId,
+        environment,
+        by: "wallet_id",
+        value: request.recipient.walletId,
+      });
+      if (found.outcome !== "found") return { outcome: "recipient_not_found", transaction: null };
+      counterparty = {
+        type: "wallet",
+        name: found.recipient.name,
+        walletId: found.recipient.walletId,
+        ...(found.recipient.username ? { username: found.recipient.username } : {}),
+      };
+    } else {
+      counterparty =
+        request.kind === "send"
+          ? request.recipient
+          : request.kind === "withdrawal"
+            ? request.destination
+            : { type: "funding", method: request.method };
+    }
 
     const { data: row, error } = await supabaseAdmin.rpc("create_wallet_transaction", {
       _user_id: context.userId,

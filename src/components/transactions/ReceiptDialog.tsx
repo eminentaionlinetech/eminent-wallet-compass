@@ -12,6 +12,7 @@ import { maskAccount, METHOD_LABELS, STATUS_LABELS } from "@/lib/payments";
 import { displayName, profileQueryOptions } from "@/lib/profile";
 import {
   counterpartyOf,
+  walletHandle,
   describeTransaction,
   feeDescription,
   walletCurrency,
@@ -83,7 +84,7 @@ function Receipt({ tx }: { tx: TransactionRow }) {
           name: c.name ?? "Recipient",
           detail:
             c.type === "wallet"
-              ? (c.email ?? "Eminent Wallet user")
+              ? walletHandle(c)
               : [c.bankName, c.accountNumber ? maskAccount(c.accountNumber) : ""].filter(Boolean).join(" "),
         };
 

@@ -96,7 +96,7 @@ export function lookupErrorMessage(outcome: Exclude<LookupOutcome, "found">, by:
     case "self":
       return "That's your own wallet. Choose someone else.";
     case "invalid":
-      return normalizeHandle(by, "x").ok ? "Check the details and try again." : (normalizeHandle(by, "?") as { error: string }).error;
+      return "Check the details and try again.";
     case "kyc_required":
       return "Verify your identity to Tier 1 in this mode to send money.";
     case "error":
