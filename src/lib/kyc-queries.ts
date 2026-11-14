@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { useApp } from "./app-context";
 import { useAuth } from "./auth";
-import type { IdStatus, KycTier, LivenessStatus, MaskedDocument } from "./kyc";
+import type { FailureReason, IdStatus, KycTier, LivenessStatus, MaskedDocument } from "./kyc";
 import type { AppMode } from "./nav";
 
 export type KycVerification = {
@@ -15,6 +15,7 @@ export type KycVerification = {
   tier: KycTier;
   idSubmittedAt: string | null;
   livenessCheckedAt: string | null;
+  failureReason: FailureReason | null;
 };
 
 export const kycQueryOptions = (userId: string, environment: AppMode) =>
@@ -23,7 +24,7 @@ export const kycQueryOptions = (userId: string, environment: AppMode) =>
     queryFn: async (): Promise<KycVerification | null> => {
       const { data, error } = await supabase
         .from("kyc_verifications")
-        .select("country, id_documents, id_status, liveness_status, tier, id_submitted_at, liveness_checked_at")
+        .select("country, id_documents, id_status, liveness_status, tier, id_submitted_at, liveness_checked_at, failure_reason")
         .eq("user_id", userId)
         .eq("environment", environment)
         .maybeSingle();
@@ -37,6 +38,7 @@ export const kycQueryOptions = (userId: string, environment: AppMode) =>
         tier: (data.tier ?? 0) as KycTier,
         idSubmittedAt: data.id_submitted_at,
         livenessCheckedAt: data.liveness_checked_at,
+        failureReason: (data.failure_reason as FailureReason | null) ?? null,
       };
     },
   });
