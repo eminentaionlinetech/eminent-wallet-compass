@@ -13,7 +13,7 @@ export function StatusPill({ status, label }: { status: string; label: string })
       ? "success"
       : status === "failed"
         ? "danger"
-        : status === "pending" || status === "provider_required"
+        : status === "pending" || status === "captured" || status === "provider_required"
           ? "pending"
           : "neutral";
   return (

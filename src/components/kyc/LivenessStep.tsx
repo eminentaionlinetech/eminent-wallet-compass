@@ -4,9 +4,9 @@ import { Camera, Glasses, Loader2, PlugZap, ScanFace, Sun, UserRound, Timer } fr
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { ChoiceGroup, Notice } from "@/components/wallet/flows/parts";
+import { Notice } from "@/components/wallet/flows/parts";
 import { Button } from "@/components/ui/button";
-import type { LivenessStatus } from "@/lib/kyc";
+import { LIVE_PROVIDER_REQUIRED_MESSAGE, type LivenessStatus } from "@/lib/kyc";
 import { submitLiveness } from "@/lib/kyc.functions";
 import { getLivenessSdk } from "@/lib/liveness";
 import type { AppMode } from "@/lib/nav";
@@ -36,7 +36,6 @@ export function LivenessStep({
   const sdkContainer = useRef<HTMLDivElement>(null);
   const [capturing, setCapturing] = useState(false);
   const [prompt, setPrompt] = useState(0);
-  const [outcome, setOutcome] = useState<"passed" | "failed">("passed");
   const [error, setError] = useState<string | null>(null);
   const live = mode === "live";
 
@@ -48,14 +47,13 @@ export function LivenessStep({
   }, [capturing]);
 
   async function record(environment: AppMode) {
-    const res = await submit({ data: { environment, testOutcome: outcome } });
+    const res = await submit({ data: { environment } });
     if (!res.ok) {
-      setError(res.reason === "identity_required" ? "Submit your ID number first." : "We couldn't save the result. Please try again.");
+      setError(res.reason === "identity_required" ? "Submit your ID number first." : "We couldn't save your selfie. Please try again.");
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ["kyc"] });
-    if (res.status === "passed") toast.success("Face Liveness Check passed");
-    else if (res.status === "failed") toast.error("Face Liveness Check failed");
+    if (res.status === "captured") toast.success("Selfie captured — verifying your identity");
   }
 
   async function start() {
@@ -86,7 +84,7 @@ export function LivenessStep({
     }
   }
 
-  const done = status === "passed";
+  const done = status === "passed" || status === "captured";
   const ringTone = capturing ? "border-success" : done ? "border-success" : status === "failed" ? "border-destructive" : "border-inverse-foreground/40";
 
   return (
@@ -129,8 +127,10 @@ export function LivenessStep({
               ? live
                 ? "Contacting provider…"
                 : PROMPTS[prompt]
-              : done
-                ? "Liveness confirmed"
+              : status === "passed"
+                ? "Face match confirmed"
+                : status === "captured"
+                  ? "Selfie captured"
                 : status === "failed"
                   ? "Try again"
                   : status === "provider_required"
@@ -155,29 +155,20 @@ export function LivenessStep({
 
         {live ? (
           <Notice tone="warning" title="Provider connection required">
-            Live face checks use a licensed biometric KYC provider, which isn't connected yet. No photo or video is
-            captured or stored.
+            {LIVE_PROVIDER_REQUIRED_MESSAGE} No photo or video is captured or stored.
           </Notice>
         ) : (
-          <>
-            <ChoiceGroup
-              label="Test result to simulate"
-              value={outcome}
-              onChange={setOutcome}
-              options={[
-                { value: "passed", label: "Pass", hint: "Unlocks Tier 2" },
-                { value: "failed", label: "Fail", hint: "See the retry state" },
-              ]}
-            />
-            <p className="text-xs text-muted-foreground">Test mode doesn't turn on your camera. Nothing is captured or uploaded.</p>
-          </>
+          <p className="text-xs text-muted-foreground">
+            Test mode doesn't turn on your camera. Nothing is captured or uploaded — the result is decided with the
+            test controls once your selfie is in.
+          </p>
         )}
 
         {error && <Notice tone="danger" title="Not completed">{error}</Notice>}
 
         <Button onClick={start} disabled={disabled || capturing} className="w-full sm:w-auto">
           {capturing ? <Loader2 className="size-4 animate-spin" /> : live ? <PlugZap className="size-4" /> : <Camera className="size-4" />}
-          {live ? "Start Face Liveness Check" : capturing ? "Capturing…" : done ? "Run again" : "Simulate capture"}
+          {live ? "Start Face Liveness Check" : capturing ? "Capturing…" : done ? "Retake selfie" : "Simulate capture"}
         </Button>
       </div>
     </div>

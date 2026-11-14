@@ -9,6 +9,7 @@ import { Placeholder, PlaceholderRow } from "@/components/shell/Placeholder";
 import { ReceiptDialog } from "@/components/transactions/ReceiptDialog";
 import { TransactionItem } from "@/components/transactions/TransactionItem";
 import { CurrencySelector } from "@/components/wallet/CurrencySelector";
+import { ProvisioningBanner } from "@/components/wallet/ProvisioningBanner";
 import { VirtualAccountCard } from "@/components/wallet/VirtualAccountCard";
 import { WALLET_ACTIONS, type WalletActionId } from "@/components/wallet/wallet-actions";
 import { WalletActionPanel } from "@/components/wallet/WalletActionPanel";
@@ -91,13 +92,15 @@ function Dashboard() {
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-foreground">Verify your identity to unlock Tier 1</span>
             <span className="block text-xs text-foreground/70">
-              Send Money, Withdraw and Generate Account Number are locked until your ID number is verified
+              Send Money, Withdraw and your bank account number are locked until your identity is verified
               {live ? " in Live mode." : ". In Test mode you can simulate it."}
             </span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-foreground/60 transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
+
+      <ProvisioningBanner />
 
       <section
         aria-labelledby="balance-heading"
@@ -213,7 +216,7 @@ function Dashboard() {
 
         <div className="space-y-4">
           <SectionCard title="Bank account number">
-            <VirtualAccountCard />
+            <VirtualAccountCard showProvisioningBanner={false} />
           </SectionCard>
 
           <SectionCard

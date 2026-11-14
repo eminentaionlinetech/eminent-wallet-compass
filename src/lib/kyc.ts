@@ -17,12 +17,13 @@ export const TIER_LABELS: Record<KycTier, string> = {
 
 export const TIER_BENEFITS: Record<KycTier, string> = {
   0: "Deposits only. Send, Withdraw and account numbers are locked.",
-  1: "ID number verified. Unlocks Send Money, Withdraw and Generate Account Number.",
-  2: "ID number and Face Liveness Check passed. Full access.",
+  1: "ID number verified. Unlocks Send Money, Withdraw and your bank account number.",
+  2: "ID number and live selfie both verified. Full access.",
 };
 
 export type IdStatus = "not_started" | "pending" | "verified" | "failed" | "provider_required";
-export type LivenessStatus = "not_started" | "passed" | "failed" | "provider_required";
+/** "captured": the selfie was taken and waits for the automated identity decision. */
+export type LivenessStatus = "not_started" | "captured" | "passed" | "failed" | "provider_required";
 
 export function tierOf(idStatus: IdStatus, livenessStatus: LivenessStatus): KycTier {
   if (idStatus !== "verified") return 0;
@@ -33,7 +34,7 @@ export function tierOf(idStatus: IdStatus, livenessStatus: LivenessStatus): KycT
 export const GATED_FEATURES = {
   send: { tier: 1, label: "Send Money" },
   withdraw: { tier: 1, label: "Withdraw" },
-  account_number: { tier: 1, label: "Generate Account Number" },
+  account_number: { tier: 1, label: "Bank account number" },
 } as const satisfies Record<string, { tier: KycTier; label: string }>;
 
 export type GatedFeature = keyof typeof GATED_FEATURES;
@@ -181,9 +182,6 @@ export function maskId(value: string): string {
 
 export type MaskedDocument = { type: IdType; masked: string };
 
-export const identityOutcomes = ["verified", "pending", "failed"] as const;
-export type IdentityTestOutcome = (typeof identityOutcomes)[number];
-
 export const identitySubmissionSchema = z
   .object({
     environment: z.enum(["test", "live"]),
@@ -192,8 +190,6 @@ export const identitySubmissionSchema = z
       .array(z.object({ type: z.enum(ID_TYPES), number: z.string().max(40) }))
       .min(1)
       .max(2),
-    /** Test mode only: the simulated provider result. Ignored in Live. */
-    testOutcome: z.enum(identityOutcomes).default("verified"),
   })
   .superRefine((val, ctx) => {
     if (!KYC_COUNTRIES.some((c) => c.code === val.country)) {
@@ -217,8 +213,43 @@ export type IdentitySubmission = z.input<typeof identitySubmissionSchema>;
 
 export const livenessSubmissionSchema = z.object({
   environment: z.enum(["test", "live"]),
-  testOutcome: z.enum(["passed", "failed"]).default("passed"),
 });
+
+/** Shown wherever Live verification or account issuing is blocked. */
+export const LIVE_PROVIDER_REQUIRED_MESSAGE =
+  "Live KYC & Banking Provider connection required to verify government IDs and issue account numbers.";
+
+export const FAILURE_REASONS = ["invalid_id", "mismatch"] as const;
+export type FailureReason = (typeof FAILURE_REASONS)[number];
+
+export const VERIFICATION_FAILURE_MESSAGES: Record<FailureReason, string> = {
+  invalid_id: "Verification Failed: The BVN or NIN provided could not be verified against official records.",
+  mismatch: "Verification Failed: Your details or live selfie do not match your registered ID records.",
+};
+
+/** Test mode controls that stand in for the provider's decision. */
+export const TEST_VERIFICATION_OUTCOMES = ["valid", "invalid_id", "mismatch"] as const;
+export type TestVerificationOutcome = (typeof TEST_VERIFICATION_OUTCOMES)[number];
+
+export const testDecisionSchema = z.object({ outcome: z.enum(TEST_VERIFICATION_OUTCOMES) });
+
+/**
+ * Where the user is in verification:
+ * not_started → awaiting_selfie (ID submitted) → verifying (ID + selfie in) → verified | failed.
+ * Live stops at provider_required because no KYC provider can decide.
+ */
+export type VerificationStage = "not_started" | "awaiting_selfie" | "verifying" | "provider_required" | "verified" | "failed";
+
+export function verificationStage(
+  v: { idStatus: IdStatus; livenessStatus: LivenessStatus } | null | undefined,
+): VerificationStage {
+  if (!v || v.idStatus === "not_started") return "not_started";
+  if (v.idStatus === "verified") return "verified";
+  if (v.idStatus === "failed" || v.livenessStatus === "failed") return "failed";
+  if (v.livenessStatus === "not_started") return "awaiting_selfie";
+  if (v.idStatus === "provider_required" || v.livenessStatus === "provider_required") return "provider_required";
+  return "verifying";
+}
 
 export const ID_STATUS_LABELS: Record<IdStatus, string> = {
   not_started: "Not started",
@@ -230,6 +261,7 @@ export const ID_STATUS_LABELS: Record<IdStatus, string> = {
 
 export const LIVENESS_STATUS_LABELS: Record<LivenessStatus, string> = {
   not_started: "Not started",
+  captured: "Captured",
   passed: "Passed",
   failed: "Failed",
   provider_required: "Provider connection required",
@@ -241,15 +273,4 @@ export function kycStatusFor(idStatus: IdStatus | undefined): "not_started" | "p
   if (idStatus === "verified") return "verified";
   if (idStatus === "failed") return "rejected";
   return "pending";
-}
-
-/** Deterministic 10-digit Test account number for a user (never a real bank account). */
-export async function testAccountNumber(userId: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`ew-test-acct:${userId}`)));
-  let digits = "";
-  for (const b of digest) {
-    digits += (b % 10).toString();
-    if (digits.length === 8) break;
-  }
-  return `99${digits}`;
 }

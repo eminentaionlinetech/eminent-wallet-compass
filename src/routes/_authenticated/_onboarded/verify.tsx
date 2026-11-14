@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, FlaskConical, Lock, RotateCcw, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Check, FlaskConical, Loader2, Lock, RotateCcw, ScanFace, ShieldAlert, ShieldX, UserX } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -12,18 +12,25 @@ import { TierBadge } from "@/components/kyc/TierBadge";
 import { PageHeader, SectionCard } from "@/components/shell/PageHeader";
 import { Placeholder } from "@/components/shell/Placeholder";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/wallet/flows/parts";
+import { ProvisioningBanner } from "@/components/wallet/ProvisioningBanner";
 import {
   ID_STATUS_LABELS,
   ID_TYPE_LABELS,
   kycCountryName,
   KYC_COUNTRIES,
+  LIVE_PROVIDER_REQUIRED_MESSAGE,
   LIVENESS_STATUS_LABELS,
   TIER_BENEFITS,
   TIER_LABELS,
+  VERIFICATION_FAILURE_MESSAGES,
+  verificationStage,
   type KycTier,
+  type TestVerificationOutcome,
 } from "@/lib/kyc";
-import { resetTestVerification } from "@/lib/kyc.functions";
-import { useKyc } from "@/lib/kyc-queries";
+import { decideTestVerification, resetTestVerification } from "@/lib/kyc.functions";
+import { useKyc, type KycVerification } from "@/lib/kyc-queries";
+import { useAccountProvisioning } from "@/lib/provisioning-queries";
 import { profileQueryOptions } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
@@ -31,9 +38,9 @@ export const Route = createFileRoute("/_authenticated/_onboarded/verify")({
   head: () => ({
     meta: [
       { title: "Identity verification · Eminent Wallet" },
-      { name: "description", content: "Verify your ID number and complete a Face Liveness Check to unlock higher KYC tiers." },
+      { name: "description", content: "Submit your government ID and a Face Liveness selfie. Verification and your bank account number then happen automatically." },
       { property: "og:title", content: "Identity verification · Eminent Wallet" },
-      { property: "og:description", content: "Verify your ID number and complete a Face Liveness Check to unlock higher KYC tiers." },
+      { property: "og:description", content: "Submit your government ID and a Face Liveness selfie. Verification and your bank account number then happen automatically." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -50,9 +57,11 @@ function Verify() {
   const [editing, setEditing] = useState(false);
   const [resetting, setResetting] = useState(false);
   const live = mode === "live";
+  const stage = verificationStage(kyc);
 
-  const submitted = !!kyc && kyc.idStatus !== "not_started";
-  const showForm = !submitted || editing;
+  const showForm = stage === "not_started" || editing;
+  const canEditId = stage !== "verified";
+  const selfieOpen = stage === "awaiting_selfie" || stage === "verifying" || stage === "provider_required";
   const profileCountry = KYC_COUNTRIES.some((c) => c.code === profile?.country) ? profile!.country! : "NG";
 
   async function onReset() {
@@ -60,7 +69,9 @@ function Verify() {
     try {
       const res = await reset();
       if (!res.ok) throw new Error();
-      await queryClient.invalidateQueries({ queryKey: ["kyc"] });
+      await Promise.all(
+        [["kyc"], ["account-provisioning"], ["virtual-account"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
       setEditing(false);
       toast("Test verification reset to Tier 0");
     } catch {
@@ -75,7 +86,7 @@ function Verify() {
       <PageHeader
         eyebrow="KYC · Verification"
         title="Identity verification"
-        description="Verify your ID number, then complete a Face Liveness Check."
+        description="Submit your government ID and a Face Liveness selfie. We verify them together automatically."
         actions={isPending ? <Placeholder className="h-7 w-44 rounded-full" /> : <TierBadge tier={tier} />}
       />
 
@@ -89,17 +100,20 @@ function Verify() {
         <p className="text-foreground/80">
           {live ? (
             <>
-              <strong className="text-foreground">Live mode · Provider connection required.</strong> No identity or
-              biometric provider is connected, so Live checks can't complete yet and your Live tier stays at Tier 0.
+              <strong className="text-foreground">Live mode.</strong> {LIVE_PROVIDER_REQUIRED_MESSAGE} Your Live tier
+              stays at Tier 0 until then.
             </>
           ) : (
             <>
-              <strong className="text-foreground">Test mode · simulated checks.</strong> Pick the result you want to see.
-              Test verification is separate from Live and never unlocks real money.
+              <strong className="text-foreground">Test mode · simulated checks.</strong> After you submit your ID and
+              selfie, use the test controls to choose what the verification provider would answer. Test verification
+              never unlocks real money.
             </>
           )}
         </p>
       </div>
+
+      {!isPending && <VerificationStatus stage={stage} kyc={kyc ?? null} live={live} onRetry={() => setEditing(true)} />}
 
       <TierLadder tier={tier} loading={isPending} />
 
@@ -112,7 +126,7 @@ function Verify() {
             mode={mode}
             defaultCountry={kyc?.country ?? profileCountry}
             onDone={() => setEditing(false)}
-            onCancel={submitted ? () => setEditing(false) : undefined}
+            onCancel={stage !== "not_started" ? () => setEditing(false) : undefined}
           />
         ) : (
           kyc && (
@@ -133,19 +147,21 @@ function Verify() {
                 ))}
               </dl>
               <p className="text-xs text-muted-foreground">
-                {kyc.idStatus === "verified"
+                {stage === "verified"
                   ? "Your ID number is verified."
-                  : kyc.idStatus === "pending"
-                    ? "Your ID number is being checked. You'll reach Tier 1 once it's verified."
-                    : kyc.idStatus === "failed"
-                      ? "We couldn't verify these details. Check the numbers and try again."
-                      : "Saved. This check will run once a verification provider is connected."}
+                  : stage === "failed"
+                    ? "These details were rejected. Check your numbers, then submit them and a new selfie."
+                    : stage === "provider_required"
+                      ? "Saved. It can only be checked once a Live verification provider is connected."
+                      : "Saved. It's checked together with your selfie."}
               </p>
-              <div className="flex justify-end">
-                <Button variant="outline" onClick={() => setEditing(true)}>
-                  {kyc.idStatus === "failed" ? "Try again" : "Update details"}
-                </Button>
-              </div>
+              {canEditId && (
+                <div className="flex justify-end">
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    {stage === "failed" ? "Try again" : "Update details"}
+                  </Button>
+                </div>
+              )}
             </div>
           )
         )}
@@ -153,17 +169,17 @@ function Verify() {
 
       <SectionCard
         title="Step 2 · Face Liveness Check"
-        action={kyc && <StatusPill status={kyc.livenessStatus} label={LIVENESS_STATUS_LABELS[kyc.livenessStatus]} />}
+        action={kyc && kyc.idStatus !== "not_started" && <StatusPill status={kyc.livenessStatus} label={LIVENESS_STATUS_LABELS[kyc.livenessStatus]} />}
       >
         <div className="relative">
-          <div className={cn(!submitted && "pointer-events-none opacity-40 blur-[1px]")} aria-hidden={!submitted}>
-            <LivenessStep mode={mode} status={kyc?.livenessStatus ?? "not_started"} disabled={!submitted} />
+          <div className={cn(!selfieOpen && stage !== "verified" && "pointer-events-none opacity-40 blur-[1px]")} aria-hidden={!selfieOpen && stage !== "verified"}>
+            <LivenessStep mode={mode} status={kyc?.livenessStatus ?? "not_started"} disabled={!selfieOpen} />
           </div>
-          {!submitted && !isPending && (
+          {!selfieOpen && stage !== "verified" && !isPending && (
             <div className="absolute inset-0 flex items-center justify-center">
               <p className="flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-card">
                 <Lock className="size-4" />
-                Complete Step 1 first
+                {stage === "failed" ? "Resubmit your ID first" : "Complete Step 1 first"}
               </p>
             </div>
           )}
@@ -174,7 +190,7 @@ function Verify() {
         <SectionCard title="Test tools">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              Reset your Test verification to Tier 0 to see Send Money, Withdraw and account numbers locked again.
+              Reset your Test verification and sandbox account number to start the whole flow again at Tier 0.
             </p>
             <Button variant="outline" onClick={onReset} disabled={resetting || !kyc}>
               <RotateCcw className="size-4" />
@@ -185,6 +201,130 @@ function Verify() {
       )}
     </div>
   );
+}
+
+const TEST_CONTROLS: { outcome: TestVerificationOutcome; label: string; hint: string; icon: typeof BadgeCheck }[] = [
+  { outcome: "valid", label: "Simulate Valid NIN/BVN & Face Match", hint: "Moves to Provisioning Account", icon: BadgeCheck },
+  { outcome: "invalid_id", label: "Simulate Fake / Invalid BVN or NIN", hint: "Rejects the ID numbers", icon: ShieldX },
+  { outcome: "mismatch", label: "Simulate Name / Face Mismatch", hint: "Rejects the selfie match", icon: UserX },
+];
+
+function VerificationStatus({
+  stage,
+  kyc,
+  live,
+  onRetry,
+}: {
+  stage: ReturnType<typeof verificationStage>;
+  kyc: KycVerification | null;
+  live: boolean;
+  onRetry: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const decide = useServerFn(decideTestVerification);
+  const { account, running } = useAccountProvisioning();
+  const [busy, setBusy] = useState<TestVerificationOutcome | null>(null);
+
+  async function simulate(outcome: TestVerificationOutcome) {
+    setBusy(outcome);
+    try {
+      const res = await decide({ data: { outcome } });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["kyc"] }),
+        queryClient.invalidateQueries({ queryKey: ["account-provisioning"] }),
+      ]);
+      if (!res.ok) toast.error(res.reason === "not_verifying" ? "This verification already has a result." : "Couldn't record the result. Try again.");
+      else if (res.stage === "verified") toast.success("Identity verified — provisioning your account");
+      else toast.error("Verification failed");
+    } catch {
+      toast.error("We couldn't reach Eminent Wallet. Check your connection and try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (stage === "verifying") {
+    return (
+      <section aria-live="polite" className="animate-page-in rounded-2xl border bg-card p-5 shadow-card">
+        <div className="flex items-start gap-3">
+          <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-muted">
+            <ScanFace className="size-5" />
+            <Loader2 className="absolute inset-0 size-11 animate-spin text-success/60" strokeWidth={1.2} />
+          </span>
+          <div className="min-w-0">
+            <p className="font-display text-lg font-semibold text-foreground">Verifying Identity</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Your ID numbers and live selfie are being checked automatically against official records.
+            </p>
+          </div>
+        </div>
+        {!live && (
+          <div className="mt-5 rounded-xl border border-dashed border-warning/70 bg-warning/10 p-3.5">
+            <p className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-foreground/80 uppercase">
+              <FlaskConical className="size-3.5" /> Test controls · provider result
+            </p>
+            <div className="mt-3 grid gap-2 md:grid-cols-3">
+              {TEST_CONTROLS.map((c) => (
+                <Button
+                  key={c.outcome}
+                  variant={c.outcome === "valid" ? "default" : "outline"}
+                  className="h-auto min-h-11 flex-col items-start gap-0.5 py-2.5 text-left whitespace-normal"
+                  onClick={() => void simulate(c.outcome)}
+                  disabled={!!busy}
+                >
+                  <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+                    {busy === c.outcome ? <Loader2 className="size-4 animate-spin" /> : <c.icon className="size-4" />}
+                    {c.label}
+                  </span>
+                  <span className="text-[11px] font-normal opacity-75">{c.hint}</span>
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (stage === "provider_required") {
+    return (
+      <Notice tone="warning" title="Approval blocked">
+        {LIVE_PROVIDER_REQUIRED_MESSAGE}
+      </Notice>
+    );
+  }
+
+  if (stage === "failed") {
+    return (
+      <div className="animate-page-in space-y-3">
+        <Notice tone="danger" title="Not verified">
+          {kyc?.failureReason ? VERIFICATION_FAILURE_MESSAGES[kyc.failureReason] : "Verification Failed."}
+        </Notice>
+        <div className="flex justify-end">
+          <Button variant="outline" onClick={onRetry}>
+            Start again
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === "verified") {
+    if (running) return <ProvisioningBanner />;
+    return (
+      <div className="flex animate-page-in items-start gap-3 rounded-2xl border border-success/30 bg-success-soft p-4">
+        <BadgeCheck className="mt-0.5 size-5 shrink-0 text-success" />
+        <p className="text-sm text-foreground">
+          <strong>Identity verified.</strong>{" "}
+          {account
+            ? "Your bank account number is on your Dashboard and in Receive Money."
+            : "Your bank account number is being prepared automatically."}
+        </p>
+      </div>
+    );
+  }
+
+  return null;
 }
 
 function TierLadder({ tier, loading }: { tier: KycTier; loading: boolean }) {

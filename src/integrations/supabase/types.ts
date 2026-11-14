@@ -14,6 +14,59 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_provisioning: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          email: string
+          email_sent_at: string | null
+          email_status: string
+          environment: string
+          provider: string
+          ready_at: string
+          requested_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          email: string
+          email_sent_at?: string | null
+          email_status?: string
+          environment: string
+          provider: string
+          ready_at: string
+          requested_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          email?: string
+          email_sent_at?: string | null
+          email_status?: string
+          environment?: string
+          provider?: string
+          ready_at?: string
+          requested_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_provisioning_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -98,7 +151,9 @@ export type Database = {
         Row: {
           country: string
           created_at: string
+          decided_at: string | null
           environment: string
+          failure_reason: string | null
           id_documents: Json
           id_status: string
           id_submitted_at: string | null
@@ -111,7 +166,9 @@ export type Database = {
         Insert: {
           country: string
           created_at?: string
+          decided_at?: string | null
           environment: string
+          failure_reason?: string | null
           id_documents?: Json
           id_status?: string
           id_submitted_at?: string | null
@@ -124,7 +181,9 @@ export type Database = {
         Update: {
           country?: string
           created_at?: string
+          decided_at?: string | null
           environment?: string
+          failure_reason?: string | null
           id_documents?: Json
           id_status?: string
           id_submitted_at?: string | null
@@ -423,6 +482,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      complete_account_provisioning: {
+        Args: { _user_id: string }
+        Returns: number
+      }
       create_wallet_transaction: {
         Args: {
           _amount_minor: number
