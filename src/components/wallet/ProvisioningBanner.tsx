@@ -22,7 +22,8 @@ export function ProvisioningBanner({ className }: { className?: string }) {
           <BadgeCheck className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-foreground">{provisioningHeadline(job.email, job.emailStatus)}</p>
+          <p className="font-mono text-[10px] font-semibold tracking-wider text-success uppercase">Provisioning account</p>
+          <p className="mt-0.5 text-sm font-semibold text-foreground">{provisioningHeadline(job.email, job.emailStatus)}</p>
           {job.emailStatus === "not_configured" && (
             <p className="mt-1 text-xs text-muted-foreground">
               Email delivery isn't set up yet, so we can't send it to {job.email}.
