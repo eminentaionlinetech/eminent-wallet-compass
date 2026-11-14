@@ -3,11 +3,11 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-import { isUnlocked, testAccountNumber } from "./kyc";
+import { isUnlocked } from "./kyc";
 import { fetchTier } from "./kyc.server";
-import { fullName, recipientLookupSchema, type LookupResult } from "./recipients";
+import { startTestProvisioning } from "./provisioning.server";
+import { recipientLookupSchema, type LookupResult } from "./recipients";
 import { resolveRecipient } from "./recipients.server";
-import { TEST_PARTNER_BANK, type VirtualAccount } from "./virtual-account";
 
 /**
  * Wallet-to-wallet recipient lookup. Senders must be Tier 1 in the current mode. Returns the
@@ -30,76 +30,30 @@ export const lookupRecipient = createServerFn({ method: "POST" })
     return { outcome: "found", recipient: result.recipient };
   });
 
-function randomTestNumber(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  return `99${Array.from(bytes, (b) => (b % 10).toString()).join("")}`;
-}
-
 /**
- * Dedicated bank account number. Locked below Tier 1. Live needs a banking provider (none is
- * connected), so nothing is created there. Test stores a sandbox number that can't receive money.
+ * Keeps the caller's automatic account-number job moving. Nobody can request a number directly:
+ * this only starts a job for a verified Test user who is missing one, and finishes a job that is
+ * due. Live returns "provider_required" until a banking provider is connected.
  */
-export const generateVirtualAccount = createServerFn({ method: "POST" })
+export const syncAccountProvisioning = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ environment: z.enum(["test", "live"]) }).parse(input))
-  .handler(
-    async ({
-      data,
-      context,
-    }): Promise<{ outcome: "kyc_required" | "provider_required" | "error" } | { outcome: "generated"; account: VirtualAccount }> => {
-      const tier = await fetchTier(context.supabase, context.userId, data.environment);
-      if (!isUnlocked("account_number", tier)) return { outcome: "kyc_required" };
-      if (data.environment === "live") return { outcome: "provider_required" };
+  .handler(async ({ data, context }): Promise<{ outcome: "kyc_required" | "provider_required" | "ok" | "error" }> => {
+    const tier = await fetchTier(context.supabase, context.userId, data.environment);
+    if (!isUnlocked("account_number", tier)) return { outcome: "kyc_required" };
+    if (data.environment === "live") return { outcome: "provider_required" };
 
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const readExisting = async () => {
-        const { data: row } = await supabaseAdmin
-          .from("virtual_accounts")
-          .select("account_number, account_name, bank_name, environment, created_at")
-          .eq("user_id", context.userId)
-          .eq("environment", "test")
-          .maybeSingle();
-        return row;
-      };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: account }, { data: job }] = await Promise.all([
+      supabaseAdmin.from("virtual_accounts").select("user_id").eq("user_id", context.userId).eq("environment", "test").maybeSingle(),
+      supabaseAdmin.from("account_provisioning").select("status").eq("user_id", context.userId).eq("environment", "test").maybeSingle(),
+    ]);
+    if (!account && !job) await startTestProvisioning(supabaseAdmin, context.userId);
 
-      let row = await readExisting();
-      if (!row) {
-        const { data: profile } = await context.supabase
-          .from("profiles")
-          .select("legal_first_name, legal_middle_name, legal_last_name")
-          .eq("id", context.userId)
-          .maybeSingle();
-        const accountName = (profile && fullName(profile)) || "Eminent Wallet user";
-
-        for (let attempt = 0; attempt < 4 && !row; attempt++) {
-          const accountNumber = attempt === 0 ? await testAccountNumber(context.userId) : randomTestNumber();
-          const { error } = await supabaseAdmin.from("virtual_accounts").insert({
-            user_id: context.userId,
-            environment: "test",
-            account_number: accountNumber,
-            account_name: accountName,
-            bank_name: TEST_PARTNER_BANK,
-            provider: "sandbox",
-          });
-          if (error && error.code !== "23505") {
-            console.error("virtual account insert failed", error.code);
-            return { outcome: "error" };
-          }
-          // 23505: either this user already has one (another tab won) or the number is taken.
-          row = await readExisting();
-        }
-      }
-      if (!row) return { outcome: "error" };
-
-      return {
-        outcome: "generated",
-        account: {
-          accountNumber: row.account_number,
-          accountName: row.account_name,
-          bankName: row.bank_name,
-          environment: "test",
-          createdAt: row.created_at,
-        },
-      };
-    },
-  );
+    const { error } = await supabaseAdmin.rpc("complete_account_provisioning", { _user_id: context.userId });
+    if (error) {
+      console.error("provisioning completion failed", error.code);
+      return { outcome: "error" };
+    }
+    return { outcome: "ok" };
+  });
