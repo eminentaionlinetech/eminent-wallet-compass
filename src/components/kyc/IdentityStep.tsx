@@ -12,9 +12,9 @@ import {
   ID_TYPE_LABELS,
   idFormatError,
   KYC_COUNTRIES,
+  LIVE_PROVIDER_REQUIRED_MESSAGE,
   requiredIdFields,
   usesDocumentChoice,
-  type IdentityTestOutcome,
   type IdType,
 } from "@/lib/kyc";
 import { submitIdentity } from "@/lib/kyc.functions";
@@ -42,7 +42,6 @@ export function IdentityStep({
   const [docChoice, setDocChoice] = useState<IdType>("passport");
   const [values, setValues] = useState<Partial<Record<IdType, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<IdType, string>>>({});
-  const [outcome, setOutcome] = useState<IdentityTestOutcome>("verified");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const live = mode === "live";
@@ -66,24 +65,19 @@ export function IdentityStep({
           environment: mode,
           country,
           documents: fields.map((f) => ({ type: f.type, number: (values[f.type] ?? "").trim() })),
-          testOutcome: outcome,
         },
       });
       if (!res.ok) {
-        setFormError("We couldn't save your details. Please try again.");
+        setFormError(
+          res.reason === "already_verified"
+            ? "Your identity is already verified."
+            : "We couldn't save your details. Please try again.",
+        );
         return;
       }
       setValues({});
       await queryClient.invalidateQueries({ queryKey: ["kyc"] });
-      toast.success(
-        res.status === "verified"
-          ? "ID verified — Tier 1 unlocked"
-          : res.status === "provider_required"
-            ? "Saved. Provider connection required."
-            : res.status === "pending"
-              ? "ID submitted — pending"
-              : "ID check failed",
-      );
+      toast.success("ID details saved — now take your Face Liveness selfie");
       onDone();
     } catch {
       setFormError("We couldn't reach Eminent Wallet. Check your connection and try again.");
@@ -182,20 +176,12 @@ export function IdentityStep({
 
       {live ? (
         <Notice tone="warning" title="Provider connection required">
-          Live checks need a licensed identity provider, which isn't connected yet. Your masked details will be saved,
-          but your tier won't change until a provider confirms them.
+          {LIVE_PROVIDER_REQUIRED_MESSAGE} Your masked details will be saved, but they can't be approved yet.
         </Notice>
       ) : (
-        <ChoiceGroup
-          label="Test result to simulate"
-          value={outcome}
-          onChange={setOutcome}
-          options={[
-            { value: "verified", label: "Verified", hint: "Unlocks Tier 1" },
-            { value: "pending", label: "Pending", hint: "Still checking" },
-            { value: "failed", label: "Failed", hint: "Details rejected" },
-          ]}
-        />
+        <p className="text-xs text-muted-foreground">
+          Next you'll take a Face Liveness selfie. Your ID and selfie are then checked together automatically.
+        </p>
       )}
 
       {formError && <Notice tone="danger" title="Not submitted">{formError}</Notice>}
@@ -208,7 +194,7 @@ export function IdentityStep({
         )}
         <Button type="submit" disabled={busy}>
           {busy && <Loader2 className="size-4 animate-spin" />}
-          {live ? "Save and request check" : "Submit for verification"}
+          {live ? "Save details" : "Continue to selfie"}
         </Button>
       </div>
     </form>
