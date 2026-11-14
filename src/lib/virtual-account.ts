@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 import type { AppMode } from "./nav";
+import type { AccountProvisioning, EmailStatus, ProvisioningStatus } from "./provisioning";
 
 export type VirtualAccount = {
   accountNumber: string;
@@ -12,6 +13,7 @@ export type VirtualAccount = {
   createdAt: string;
 };
 
+/** Must match the bank name in the complete_account_provisioning SQL function. */
 export const TEST_PARTNER_BANK = "Eminent Sandbox Bank (test)";
 
 export const virtualAccountQueryOptions = (userId: string, environment: AppMode) =>
@@ -33,6 +35,29 @@ export const virtualAccountQueryOptions = (userId: string, environment: AppMode)
         bankName: data.bank_name,
         environment: data.environment as AppMode,
         createdAt: data.created_at,
+      };
+    },
+  });
+
+export const provisioningQueryOptions = (userId: string, environment: AppMode) =>
+  queryOptions({
+    queryKey: ["account-provisioning", userId, environment],
+    queryFn: async (): Promise<AccountProvisioning | null> => {
+      const { data, error } = await supabase
+        .from("account_provisioning")
+        .select("status, email, email_status, requested_at, ready_at, completed_at")
+        .eq("user_id", userId)
+        .eq("environment", environment)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return {
+        status: data.status as ProvisioningStatus,
+        email: data.email,
+        emailStatus: data.email_status as EmailStatus,
+        requestedAt: data.requested_at,
+        readyAt: data.ready_at,
+        completedAt: data.completed_at,
       };
     },
   });
