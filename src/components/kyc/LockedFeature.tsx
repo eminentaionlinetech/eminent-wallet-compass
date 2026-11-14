@@ -32,9 +32,11 @@ export function LockedFeature({
             {f.label} unlocks at Tier {f.tier} · {TIER_LABELS[f.tier]}
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-            {live
-              ? "Verify your identity in Live mode to use this. Live checks need a verification provider, which isn't connected yet."
-              : "Verify your ID number to use this. In Test mode you can simulate a successful check."}
+            {feature === "account_number"
+              ? "Your account number is issued automatically once your ID and live selfie are verified."
+              : live
+                ? "Verify your identity in Live mode to use this. Live checks need a verification provider, which isn't connected yet."
+                : "Verify your identity to use this. In Test mode you can simulate a successful check."}
           </p>
           <div className={compact ? "mt-2" : "mt-3 flex justify-center"}>
             <TierBadge tier={tier} />

@@ -1,6 +1,5 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { Check, Copy, Info, Landmark, Loader2, PlugZap } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Check, Copy, Info, Landmark, Loader2, MailCheck, MailX, PlugZap, ScanFace, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -8,87 +7,135 @@ import { LockedFeature } from "@/components/kyc/LockedFeature";
 import { Placeholder } from "@/components/shell/Placeholder";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/wallet/flows/parts";
-import { useAuth } from "@/lib/auth";
-import { isUnlocked } from "@/lib/kyc";
+import { ProvisioningBanner } from "@/components/wallet/ProvisioningBanner";
+import { LIVE_PROVIDER_REQUIRED_MESSAGE, VERIFICATION_FAILURE_MESSAGES, verificationStage } from "@/lib/kyc";
 import { useKyc } from "@/lib/kyc-queries";
+import { emailConfirmation, type EmailStatus } from "@/lib/provisioning";
+import { useAccountProvisioning } from "@/lib/provisioning-queries";
 import { cn } from "@/lib/utils";
-import { formatAccountNumber, virtualAccountQueryOptions, type VirtualAccount } from "@/lib/virtual-account";
-import { generateVirtualAccount } from "@/lib/wallet-accounts.functions";
+import { formatAccountNumber, type VirtualAccount } from "@/lib/virtual-account";
 
-/** Dedicated bank account number: generate button, then a bank card with one-tap copy. */
-export function VirtualAccountCard({ onNavigate }: { onNavigate?: () => void }) {
-  const { user } = useAuth();
-  const { tier, mode, isPending: kycPending } = useKyc();
+/**
+ * Dedicated bank account number. There is no "generate" button: the number is issued
+ * automatically once identity verification passes, and appears here when it's ready.
+ */
+export function VirtualAccountCard({
+  onNavigate,
+  showProvisioningBanner = true,
+}: {
+  onNavigate?: () => void;
+  /** The Dashboard shows the banner at the top of the page instead. */
+  showProvisioningBanner?: boolean;
+}) {
+  const { data: kyc, tier, mode, isPending: kycPending } = useKyc();
   const live = mode === "live";
-  const queryClient = useQueryClient();
-  const options = virtualAccountQueryOptions(user?.id ?? "", mode);
-  const { data: account, isPending } = useQuery({ ...options, enabled: !!user });
-  const generate = useServerFn(generateVirtualAccount);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<"provider_required" | "kyc_required" | "error" | null>(null);
+  const { account, job, running, isPending } = useAccountProvisioning();
+  const stage = verificationStage(kyc);
 
-  async function run() {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const res = await generate({ data: { environment: mode } });
-      if (res.outcome === "generated") queryClient.setQueryData(options.queryKey, res.account);
-      else setNotice(res.outcome);
-    } catch {
-      setNotice("error");
-    } finally {
-      setBusy(false);
-    }
+  if (kycPending || isPending) return <Placeholder className="h-44 w-full rounded-2xl" />;
+  if (account) return <AccountCard account={account} emailStatus={job?.emailStatus ?? null} />;
+
+  if (live) {
+    return (
+      <StateCard icon={PlugZap} title="Provider connection required">
+        <Notice tone="warning" title="Account numbers can't be issued in Live mode yet">
+          {LIVE_PROVIDER_REQUIRED_MESSAGE}
+        </Notice>
+      </StateCard>
+    );
   }
 
-  if (kycPending || (isPending && !!user)) return <Placeholder className="h-44 w-full rounded-2xl" />;
-  if (!isUnlocked("account_number", tier)) {
-    return <LockedFeature feature="account_number" tier={tier} live={live} onNavigate={onNavigate} compact />;
+  if (running) {
+    return showProvisioningBanner ? (
+      <ProvisioningBanner />
+    ) : (
+      <StateCard icon={Loader2} spin title="Your account number is being created">
+        <p className="text-xs text-muted-foreground">It appears here automatically — nothing to press.</p>
+      </StateCard>
+    );
   }
-  if (account) return <AccountCard account={account} />;
 
+  if (job?.status === "failed") {
+    return (
+      <Notice tone="danger" title="We couldn't create your account number">
+        Your verification changed before the account was issued. Verify your identity again to restart it.
+      </Notice>
+    );
+  }
+
+  if (tier >= 1) {
+    // Verified and waiting for the job to start — the hook starts it automatically.
+    return (
+      <StateCard icon={Loader2} spin title="Preparing your account number">
+        <p className="text-xs text-muted-foreground">This starts automatically after verification.</p>
+      </StateCard>
+    );
+  }
+
+  if (stage === "verifying") {
+    return (
+      <StateCard icon={ScanFace} title="Verifying your identity">
+        <p className="text-xs text-muted-foreground">
+          Your account number is issued automatically as soon as your ID and selfie are verified.
+        </p>
+        <VerifyLink onNavigate={onNavigate} label="View status" />
+      </StateCard>
+    );
+  }
+
+  if (stage === "failed" && kyc?.failureReason) {
+    return (
+      <StateCard icon={ShieldAlert} title="Verification failed">
+        <Notice tone="danger" title="No account number issued">
+          {VERIFICATION_FAILURE_MESSAGES[kyc.failureReason]}
+        </Notice>
+        <VerifyLink onNavigate={onNavigate} label="Try again" />
+      </StateCard>
+    );
+  }
+
+  return <LockedFeature feature="account_number" tier={tier} live={live} onNavigate={onNavigate} compact />;
+}
+
+function StateCard({
+  icon: Icon,
+  spin,
+  title,
+  children,
+}: {
+  icon: typeof Landmark;
+  spin?: boolean;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-2xl border p-4">
+    <div className="animate-page-in rounded-2xl border p-4">
       <div className="flex gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-          <Landmark className="size-[18px]" />
+          <Icon className={cn("size-[18px]", spin && "animate-spin")} />
         </span>
-        <div>
-          <p className="text-sm font-semibold text-foreground">Get your own bank account number</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            A 10-digit account number in your legal name. Anyone can pay you into your wallet by bank transfer.
-          </p>
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="pt-2 text-sm font-semibold text-foreground">{title}</p>
+          {children}
         </div>
       </div>
-      {notice === "provider_required" && (
-        <div className="mt-3">
-          <Notice tone="warning" title="Banking provider connection required">
-            Account numbers in Live mode are issued by a partner bank, and none is connected yet. No account number was
-            created.
-          </Notice>
-        </div>
-      )}
-      {notice === "kyc_required" && (
-        <div className="mt-3">
-          <Notice tone="danger" title="Verification required">Reach Tier 1 to generate a bank account number.</Notice>
-        </div>
-      )}
-      {notice === "error" && (
-        <div className="mt-3">
-          <Notice tone="danger" title="Something went wrong">
-            We couldn't generate an account number. Please try again.
-          </Notice>
-        </div>
-      )}
-      <Button className="mt-4 h-auto min-h-9 w-full py-2 whitespace-normal" onClick={run} disabled={busy}>
-        {busy ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
-        Generate Bank Account Number
+    </div>
+  );
+}
+
+function VerifyLink({ onNavigate, label }: { onNavigate?: (() => void) | undefined; label: string }) {
+  return (
+    <div className="flex justify-end">
+      <Button asChild size="sm" variant="outline">
+        <Link to="/verify" onClick={onNavigate}>
+          {label}
+        </Link>
       </Button>
     </div>
   );
 }
 
-function AccountCard({ account }: { account: VirtualAccount }) {
+function AccountCard({ account, emailStatus }: { account: VirtualAccount; emailStatus: EmailStatus | null }) {
   const [copied, setCopied] = useState(false);
   const isTest = account.environment === "test";
 
@@ -145,6 +192,8 @@ function AccountCard({ account }: { account: VirtualAccount }) {
         </div>
       </div>
 
+      {emailStatus && <EmailBadge status={emailStatus} />}
+
       <p className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" />
         <span>
@@ -154,5 +203,24 @@ function AccountCard({ account }: { account: VirtualAccount }) {
         </span>
       </p>
     </div>
+  );
+}
+
+function EmailBadge({ status }: { status: EmailStatus }) {
+  const { tone, text } = emailConfirmation(status);
+  const Icon = tone === "success" ? MailCheck : tone === "pending" ? Loader2 : MailX;
+  return (
+    <p
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+        tone === "success" && "bg-success-soft text-success",
+        tone === "pending" && "bg-warning/25 text-warning-foreground",
+        tone === "muted" && "bg-muted text-muted-foreground",
+        tone === "danger" && "bg-destructive/10 text-destructive",
+      )}
+    >
+      <Icon className={cn("size-3.5", tone === "pending" && "animate-spin")} />
+      {text}
+    </p>
   );
 }
