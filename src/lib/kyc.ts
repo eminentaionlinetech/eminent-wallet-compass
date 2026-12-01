@@ -35,6 +35,8 @@ export const GATED_FEATURES = {
   send: { tier: 1, label: "Send Money" },
   withdraw: { tier: 1, label: "Withdraw" },
   account_number: { tier: 1, label: "Bank account number" },
+  currency_accounts: { tier: 2, label: "USD, NGN, GBP & GHS account details" },
+  fx_swap: { tier: 2, label: "Convert / FX Swap" },
 } as const satisfies Record<string, { tier: KycTier; label: string }>;
 
 export type GatedFeature = keyof typeof GATED_FEATURES;
