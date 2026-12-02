@@ -29,6 +29,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -74,17 +75,18 @@ export type Database = {
           created_at: string
           environment: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           target_id: string | null
           target_type: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
           environment?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_id?: string | null
           target_type: string
         }
@@ -94,7 +96,7 @@ export type Database = {
           created_at?: string
           environment?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           target_id?: string | null
           target_type?: string
         }
@@ -113,6 +115,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           document_type: string
           file_name: string
@@ -154,7 +157,7 @@ export type Database = {
           decided_at: string | null
           environment: string
           failure_reason: string | null
-          id_documents: Json
+          id_documents: NonNullable<Json>
           id_status: string
           id_submitted_at: string | null
           liveness_checked_at: string | null
@@ -163,18 +166,19 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           country: string
           created_at?: string
           decided_at?: string | null
           environment: string
           failure_reason?: string | null
-          id_documents?: Json
+          id_documents?: NonNullable<Json>
           id_status?: string
           id_submitted_at?: string | null
           liveness_checked_at?: string | null
           liveness_status?: string
-          tier?: number | null
+          tier?: never
           updated_at?: string
           user_id: string
         }
@@ -184,12 +188,12 @@ export type Database = {
           decided_at?: string | null
           environment?: string
           failure_reason?: string | null
-          id_documents?: Json
+          id_documents?: NonNullable<Json>
           id_status?: string
           id_submitted_at?: string | null
           liveness_checked_at?: string | null
           liveness_status?: string
-          tier?: number | null
+          tier?: never
           updated_at?: string
           user_id?: string
         }
@@ -226,6 +230,7 @@ export type Database = {
           username: string | null
           wallet_id: string | null
         }
+        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
           address_line1?: string | null
@@ -240,7 +245,7 @@ export type Database = {
           legal_last_name?: string | null
           legal_middle_name?: string | null
           phone?: string | null
-          phone_key?: string | null
+          phone_key?: never
           postal_code?: string | null
           setup_completed_at?: string | null
           state_region?: string | null
@@ -262,7 +267,7 @@ export type Database = {
           legal_last_name?: string | null
           legal_middle_name?: string | null
           phone?: string | null
-          phone_key?: string | null
+          phone_key?: never
           postal_code?: string | null
           setup_completed_at?: string | null
           state_region?: string | null
@@ -281,6 +286,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           failed_attempts?: number
@@ -313,6 +319,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -338,6 +345,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -383,6 +391,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           available_minor?: number
           currency: string
@@ -408,7 +417,7 @@ export type Database = {
       wallet_transactions: {
         Row: {
           amount_minor: number
-          counterparty: Json
+          counterparty: NonNullable<Json>
           created_at: string
           currency: string
           dest_amount_minor: number
@@ -429,9 +438,10 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_minor: number
-          counterparty?: Json
+          counterparty?: NonNullable<Json>
           created_at?: string
           currency: string
           dest_amount_minor: number
@@ -454,7 +464,7 @@ export type Database = {
         }
         Update: {
           amount_minor?: number
-          counterparty?: Json
+          counterparty?: NonNullable<Json>
           created_at?: string
           currency?: string
           dest_amount_minor?: number
@@ -507,7 +517,7 @@ export type Database = {
         }
         Returns: {
           amount_minor: number
-          counterparty: Json
+          counterparty: NonNullable<Json>
           created_at: string
           currency: string
           dest_amount_minor: number
@@ -535,8 +545,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      generate_tx_reference: { Args: never; Returns: string }
-      generate_wallet_id: { Args: never; Returns: string }
+      generate_tx_reference: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      generate_wallet_id: { Args: Record<PropertyKey, never>; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
