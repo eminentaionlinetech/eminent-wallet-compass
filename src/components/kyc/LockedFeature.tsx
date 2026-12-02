@@ -34,7 +34,9 @@ export function LockedFeature({
           <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             {feature === "account_number"
               ? "Your account number is issued automatically once your ID and live selfie are verified."
-              : live
+              : feature === "currency_accounts" || feature === "fx_swap"
+                ? "Pass ID and Face Liveness verification to get USD, NGN, GBP and GHS account details and currency swaps."
+                : live
                 ? "Verify your identity in Live mode to use this. Live checks need a verification provider, which isn't connected yet."
                 : "Verify your identity to use this. In Test mode you can simulate a successful check."}
           </p>

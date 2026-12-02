@@ -50,6 +50,13 @@
       "when": 1794615822776,
       "tag": "0006_automated_verification_and_provisioning",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796174181754,
+      "tag": "0007_currency_accounts_test_deposits_fx_swap",
+      "breakpoints": true
     }
   ]
 }

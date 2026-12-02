@@ -1,11 +1,11 @@
-import { ArrowDownToLine, ArrowUpRight, Landmark } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Landmark } from "lucide-react";
 
 import { StatusBadge } from "@/components/wallet/flows/parts";
 import { describeTransaction, walletCurrency, walletImpact, type TransactionRow } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/wallet";
 
-const ICONS = { send: ArrowUpRight, deposit: ArrowDownToLine, withdrawal: Landmark } as const;
+const ICONS = { send: ArrowUpRight, deposit: ArrowDownToLine, withdrawal: Landmark, conversion: ArrowLeftRight } as const;
 
 export function TransactionItem({ tx, onOpen }: { tx: TransactionRow; onOpen: (tx: TransactionRow) => void }) {
   const Icon = ICONS[tx.type];

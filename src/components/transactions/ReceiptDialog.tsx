@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/wallet";
 
-const TYPE_LABELS = { send: "Money sent", deposit: "Deposit", withdrawal: "Withdrawal" } as const;
+const TYPE_LABELS = { send: "Money sent", deposit: "Deposit", withdrawal: "Withdrawal", conversion: "Currency conversion" } as const;
 
 const STATUS_NOTES: Record<TransactionRow["status"], string> = {
   draft: "Saved as a Draft. No money has moved — a payment provider must be connected before this can be sent.",
@@ -78,7 +78,9 @@ function Receipt({ tx }: { tx: TransactionRow }) {
       ? { name: you, detail: methodLabel }
       : { name: you, detail: `${cur} wallet` };
   const to =
-    tx.type === "deposit"
+    tx.type === "conversion"
+      ? { name: `${dest} wallet`, detail: "Eminent Wallet" }
+      : tx.type === "deposit"
       ? { name: `${cur} wallet`, detail: "Eminent Wallet" }
       : {
           name: c.name ?? "Recipient",
@@ -173,6 +175,7 @@ function Receipt({ tx }: { tx: TransactionRow }) {
             value={converted ? `1 ${tx.currency} = ${formatRate(Number(tx.fx_rate))} ${tx.dest_currency}` : "No conversion"}
             sub={converted ? "Indicative rate at the time of the request" : undefined}
           />
+          {tx.type === "conversion" && <SummaryRow label="Credited to wallet" value={money(tx.dest_amount_minor, dest)} />}
           {tx.type === "send" && <SummaryRow label="Recipient gets" value={money(tx.dest_amount_minor, dest)} />}
           {tx.type === "withdrawal" && <SummaryRow label="Arrives in bank" value={money(tx.dest_amount_minor)} />}
           <SummaryRow

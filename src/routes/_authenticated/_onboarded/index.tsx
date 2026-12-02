@@ -10,15 +10,16 @@ import { ReceiptDialog } from "@/components/transactions/ReceiptDialog";
 import { TransactionItem } from "@/components/transactions/TransactionItem";
 import { CurrencySelector } from "@/components/wallet/CurrencySelector";
 import { ProvisioningBanner } from "@/components/wallet/ProvisioningBanner";
-import { VirtualAccountCard } from "@/components/wallet/VirtualAccountCard";
+import { CurrencyAccountCard } from "@/components/wallet/CurrencyAccountCard";
 import { WALLET_ACTIONS, type WalletActionId } from "@/components/wallet/wallet-actions";
 import { WalletActionPanel } from "@/components/wallet/WalletActionPanel";
 import { useApp } from "@/lib/app-context";
 import { useAuth } from "@/lib/auth";
 import { isUnlocked, TIER_LABELS } from "@/lib/kyc";
 import { useKyc } from "@/lib/kyc-queries";
+import { isWalletCurrency, WALLET_CURRENCIES, type WalletCurrency } from "@/lib/fx";
 import { transactionsQueryOptions, type TransactionRow } from "@/lib/transactions";
-import { balanceFor, balancesQueryOptions, CURRENCIES, formatMoney, type CurrencyCode } from "@/lib/wallet";
+import { balanceFor, balancesQueryOptions, CURRENCIES, formatMoney } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_onboarded/")({
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/_onboarded/")({
 function Dashboard() {
   const { mode } = useApp();
   const { user } = useAuth();
-  const [currency, setCurrency] = useState<CurrencyCode>("USD");
+  const [currency, setCurrency] = useState<WalletCurrency>("USD");
   const [openAction, setOpenAction] = useState<WalletActionId | null>(null);
 
   const { data: rows, isPending, isError } = useQuery({
@@ -108,7 +109,7 @@ function Dashboard() {
         className="surface-inverse relative overflow-hidden rounded-3xl bg-balance p-5 text-inverse-foreground shadow-elevated md:p-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CurrencySelector value={currency} onChange={setCurrency} />
+          <CurrencySelector value={currency} onChange={(c) => isWalletCurrency(c) && setCurrency(c)} codes={WALLET_CURRENCIES} />
           <span
             className={cn(
               "rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase",
@@ -215,8 +216,15 @@ function Dashboard() {
         </SectionCard>
 
         <div className="space-y-4">
-          <SectionCard title="Bank account number">
-            <VirtualAccountCard showProvisioningBanner={false} />
+          <SectionCard
+            title={`${currency} account details`}
+            action={
+              <Link to="/convert" search={{ from: currency }} className="text-xs font-semibold text-muted-foreground hover:text-foreground">
+                Convert
+              </Link>
+            }
+          >
+            <CurrencyAccountCard currency={currency} />
           </SectionCard>
 
           <SectionCard

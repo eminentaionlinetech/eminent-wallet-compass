@@ -1,24 +1,28 @@
 import { useRef, type KeyboardEvent } from "react";
 
-import { CURRENCIES, type CurrencyCode } from "@/lib/wallet";
+import { CURRENCIES as ALL, type CurrencyCode } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
 /** Segmented currency picker sized for the dark balance card. Arrow keys move between options. */
 export function CurrencySelector({
   value,
   onChange,
+  codes,
 }: {
   value: CurrencyCode;
   onChange: (code: CurrencyCode) => void;
+  /** Limit the options; defaults to every supported currency. */
+  codes?: readonly CurrencyCode[];
 }) {
+  const options = codes ? ALL.filter((c) => codes.includes(c.code)) : ALL;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(e: KeyboardEvent, index: number) {
     const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!delta) return;
     e.preventDefault();
-    const next = (index + delta + CURRENCIES.length) % CURRENCIES.length;
-    const target = CURRENCIES[next];
+    const next = (index + delta + options.length) % options.length;
+    const target = options[next];
     if (target) onChange(target.code);
     refs.current[next]?.focus();
   }
@@ -29,7 +33,7 @@ export function CurrencySelector({
       aria-label="Balance currency"
       className="inline-flex rounded-full bg-inverse-foreground/[0.07] p-1"
     >
-      {CURRENCIES.map((c, i) => {
+      {options.map((c, i) => {
         const selected = c.code === value;
         return (
           <button

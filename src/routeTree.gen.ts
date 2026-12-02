@@ -17,6 +17,7 @@ import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedOnboardedIndexRouteImport } from './routes/_authenticated/_onboarded/index'
 import { Route as AuthenticatedOnboardedAdminRouteImport } from './routes/_authenticated/_onboarded/admin'
 import { Route as AuthenticatedOnboardedAnalyticsRouteImport } from './routes/_authenticated/_onboarded/analytics'
+import { Route as AuthenticatedOnboardedConvertRouteImport } from './routes/_authenticated/_onboarded/convert'
 import { Route as AuthenticatedOnboardedProfileRouteImport } from './routes/_authenticated/_onboarded/profile'
 import { Route as AuthenticatedOnboardedTransactionsRouteImport } from './routes/_authenticated/_onboarded/transactions'
 import { Route as AuthenticatedOnboardedVerifyRouteImport } from './routes/_authenticated/_onboarded/verify'
@@ -63,6 +64,12 @@ const AuthenticatedOnboardedAnalyticsRoute =
     path: '/analytics',
     getParentRoute: () => AuthenticatedOnboardedRouteRoute,
   } as any)
+const AuthenticatedOnboardedConvertRoute =
+  AuthenticatedOnboardedConvertRouteImport.update({
+    id: '/convert',
+    path: '/convert',
+    getParentRoute: () => AuthenticatedOnboardedRouteRoute,
+  } as any)
 const AuthenticatedOnboardedProfileRoute =
   AuthenticatedOnboardedProfileRouteImport.update({
     id: '/profile',
@@ -89,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof AuthenticatedSetupRoute
   '/admin': typeof AuthenticatedOnboardedAdminRoute
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
+  '/convert': typeof AuthenticatedOnboardedConvertRoute
   '/profile': typeof AuthenticatedOnboardedProfileRoute
   '/transactions': typeof AuthenticatedOnboardedTransactionsRoute
   '/verify': typeof AuthenticatedOnboardedVerifyRoute
@@ -100,6 +108,7 @@ export interface FileRoutesByTo {
   '/setup': typeof AuthenticatedSetupRoute
   '/admin': typeof AuthenticatedOnboardedAdminRoute
   '/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
+  '/convert': typeof AuthenticatedOnboardedConvertRoute
   '/profile': typeof AuthenticatedOnboardedProfileRoute
   '/transactions': typeof AuthenticatedOnboardedTransactionsRoute
   '/verify': typeof AuthenticatedOnboardedVerifyRoute
@@ -113,6 +122,7 @@ export interface FileRoutesById {
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/_onboarded/admin': typeof AuthenticatedOnboardedAdminRoute
   '/_authenticated/_onboarded/analytics': typeof AuthenticatedOnboardedAnalyticsRoute
+  '/_authenticated/_onboarded/convert': typeof AuthenticatedOnboardedConvertRoute
   '/_authenticated/_onboarded/profile': typeof AuthenticatedOnboardedProfileRoute
   '/_authenticated/_onboarded/transactions': typeof AuthenticatedOnboardedTransactionsRoute
   '/_authenticated/_onboarded/verify': typeof AuthenticatedOnboardedVerifyRoute
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/admin'
     | '/analytics'
+    | '/convert'
     | '/profile'
     | '/transactions'
     | '/verify'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/admin'
     | '/analytics'
+    | '/convert'
     | '/profile'
     | '/transactions'
     | '/verify'
@@ -150,6 +162,7 @@ export interface FileRouteTypes {
     | '/_authenticated/setup'
     | '/_authenticated/_onboarded/admin'
     | '/_authenticated/_onboarded/analytics'
+    | '/_authenticated/_onboarded/convert'
     | '/_authenticated/_onboarded/profile'
     | '/_authenticated/_onboarded/transactions'
     | '/_authenticated/_onboarded/verify'
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardedAnalyticsRouteImport
       parentRoute: typeof AuthenticatedOnboardedRouteRoute
     }
+    '/_authenticated/_onboarded/convert': {
+      id: '/_authenticated/_onboarded/convert'
+      path: '/convert'
+      fullPath: '/convert'
+      preLoaderRoute: typeof AuthenticatedOnboardedConvertRouteImport
+      parentRoute: typeof AuthenticatedOnboardedRouteRoute
+    }
     '/_authenticated/_onboarded/profile': {
       id: '/_authenticated/_onboarded/profile'
       path: '/profile'
@@ -247,6 +267,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedOnboardedRouteRouteChildren {
   AuthenticatedOnboardedAdminRoute: typeof AuthenticatedOnboardedAdminRoute
   AuthenticatedOnboardedAnalyticsRoute: typeof AuthenticatedOnboardedAnalyticsRoute
+  AuthenticatedOnboardedConvertRoute: typeof AuthenticatedOnboardedConvertRoute
   AuthenticatedOnboardedProfileRoute: typeof AuthenticatedOnboardedProfileRoute
   AuthenticatedOnboardedTransactionsRoute: typeof AuthenticatedOnboardedTransactionsRoute
   AuthenticatedOnboardedVerifyRoute: typeof AuthenticatedOnboardedVerifyRoute
@@ -257,6 +278,7 @@ const AuthenticatedOnboardedRouteRouteChildren: AuthenticatedOnboardedRouteRoute
   {
     AuthenticatedOnboardedAdminRoute: AuthenticatedOnboardedAdminRoute,
     AuthenticatedOnboardedAnalyticsRoute: AuthenticatedOnboardedAnalyticsRoute,
+    AuthenticatedOnboardedConvertRoute: AuthenticatedOnboardedConvertRoute,
     AuthenticatedOnboardedProfileRoute: AuthenticatedOnboardedProfileRoute,
     AuthenticatedOnboardedTransactionsRoute:
       AuthenticatedOnboardedTransactionsRoute,

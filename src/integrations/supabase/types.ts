@@ -102,6 +102,54 @@ export type Database = {
         }
         Relationships: []
       }
+      currency_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          created_at: string
+          currency: string
+          environment: string
+          provider: string
+          routing_code: string | null
+          routing_label: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name: string
+          account_number: string
+          bank_name: string
+          created_at?: string
+          currency: string
+          environment: string
+          provider: string
+          routing_code?: string | null
+          routing_label?: string | null
+          user_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          bank_name?: string
+          created_at?: string
+          currency?: string
+          environment?: string
+          provider?: string
+          routing_code?: string | null
+          routing_label?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "currency_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kyc_documents: {
         Row: {
           document_type: string
@@ -496,6 +544,47 @@ export type Database = {
         Args: { _user_id: string }
         Returns: number
       }
+      convert_wallet_funds: {
+        Args: {
+          _amount_minor: number
+          _dest_amount_minor: number
+          _fee_minor: number
+          _from: string
+          _fx_rate: number
+          _idempotency_key: string
+          _to: string
+          _user_id: string
+        }
+        Returns: {
+          amount_minor: number
+          counterparty: NonNullable<Json>
+          created_at: string
+          currency: string
+          dest_amount_minor: number
+          dest_currency: string
+          environment: string
+          fee_minor: number
+          fx_rate: number
+          id: string
+          idempotency_key: string
+          method: string
+          note: string | null
+          provider_reference: string | null
+          provider_status: string | null
+          reference: string
+          status: Database["public"]["Enums"]["transaction_status"]
+          total_minor: number
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "wallet_transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_wallet_transaction: {
         Args: {
           _amount_minor: number
@@ -545,6 +634,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ensure_test_currency_accounts: {
+        Args: { _user_id: string }
+        Returns: number
+      }
       generate_tx_reference: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -560,6 +653,44 @@ export type Database = {
       set_transaction_pin: {
         Args: { _current_pin: string; _pin: string; _user_id: string }
         Returns: Json
+      }
+      simulate_test_deposit: {
+        Args: {
+          _amount_minor: number
+          _currency: string
+          _idempotency_key: string
+          _payer: string
+          _user_id: string
+        }
+        Returns: {
+          amount_minor: number
+          counterparty: NonNullable<Json>
+          created_at: string
+          currency: string
+          dest_amount_minor: number
+          dest_currency: string
+          environment: string
+          fee_minor: number
+          fx_rate: number
+          id: string
+          idempotency_key: string
+          method: string
+          note: string | null
+          provider_reference: string | null
+          provider_status: string | null
+          reference: string
+          status: Database["public"]["Enums"]["transaction_status"]
+          total_minor: number
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "wallet_transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       verify_transaction_pin: {
         Args: { _pin: string; _user_id: string }
@@ -582,7 +713,7 @@ export type Database = {
         | "completed"
         | "failed"
         | "cancelled"
-      transaction_type: "deposit" | "send" | "withdrawal"
+      transaction_type: "deposit" | "send" | "withdrawal" | "conversion"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -727,7 +858,7 @@ export const Constants = {
         "failed",
         "cancelled",
       ],
-      transaction_type: ["deposit", "send", "withdrawal"],
+      transaction_type: ["deposit", "send", "withdrawal", "conversion"],
     },
   },
 } as const

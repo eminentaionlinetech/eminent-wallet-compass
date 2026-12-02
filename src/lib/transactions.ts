@@ -57,6 +57,7 @@ type Counterparty = {
   bankName?: string;
   accountNumber?: string;
   method?: string;
+  simulated?: boolean;
 };
 
 export function counterpartyOf(tx: Pick<TransactionRow, "counterparty">): Counterparty {
@@ -75,10 +76,14 @@ function methodLabel(method: string): string {
 }
 
 /** Human title + subtitle for a transaction, e.g. "To Ada Obi" / "Bank account · GTBank •••• 1234". */
-export function describeTransaction(tx: Pick<TransactionRow, "type" | "method" | "counterparty">) {
+export function describeTransaction(tx: Pick<TransactionRow, "type" | "method" | "counterparty" | "currency" | "dest_currency">) {
   const c = counterpartyOf(tx);
   if (tx.type === "deposit") {
+    if (c.simulated) return { title: "Incoming deposit", subtitle: `Simulated bank transfer${c.name ? ` · from ${c.name}` : ""}` };
     return { title: "Wallet deposit", subtitle: methodLabel(c.method ?? tx.method) };
+  }
+  if (tx.type === "conversion") {
+    return { title: `Converted ${tx.currency} → ${tx.dest_currency}`, subtitle: "FX swap" };
   }
   const bank = c.bankName ? `${c.bankName}${c.accountNumber ? ` ${maskAccount(c.accountNumber)}` : ""}` : "";
   if (tx.type === "withdrawal") {
@@ -133,6 +138,7 @@ export function feeDescription(tx: Pick<TransactionRow, "type" | "method" | "fee
   let rate: string | undefined;
   if (tx.type === "send") rate = pct(FEES_BPS.send[tx.method as keyof typeof FEES_BPS.send]);
   else if (tx.type === "withdrawal") rate = pct(FEES_BPS.withdrawal.bank);
+  else if (tx.type === "conversion") rate = undefined;
   else rate = pct(FEES_BPS.deposit[tx.method as keyof typeof FEES_BPS.deposit]);
   if (tx.fee_minor === 0) return "No fee";
   return rate ? `${rate} of the amount` : "Service fee";
