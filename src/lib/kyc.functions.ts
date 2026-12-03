@@ -137,7 +137,7 @@ export const resetTestVerification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    for (const table of ["account_provisioning", "virtual_accounts", "kyc_verifications"] as const) {
+    for (const table of ["currency_accounts", "account_provisioning", "virtual_accounts", "kyc_verifications"] as const) {
       const { error } = await supabaseAdmin.from(table).delete().eq("user_id", context.userId).eq("environment", "test");
       if (error) {
         console.error("reset verification failed", table, error.code);

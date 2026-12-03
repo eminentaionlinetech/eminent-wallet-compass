@@ -4,11 +4,15 @@ import { toast } from "sonner";
 
 import { Placeholder } from "@/components/shell/Placeholder";
 import { Button } from "@/components/ui/button";
-import { VirtualAccountCard } from "@/components/wallet/VirtualAccountCard";
+import { CurrencySelector } from "@/components/wallet/CurrencySelector";
+import { CurrencyAccountCard } from "@/components/wallet/CurrencyAccountCard";
+import { WALLET_CURRENCIES, isWalletCurrency, type WalletCurrency } from "@/lib/fx";
+import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { profileQueryOptions } from "@/lib/profile";
 
-export function ReceiveFlow({ onClose }: { onClose: () => void }) {
+export function ReceiveFlow({ onClose, currency: initial = "USD" }: { onClose: () => void; currency?: WalletCurrency }) {
+  const [currency, setCurrency] = useState<WalletCurrency>(initial);
   const { user } = useAuth();
   const { data: profile, isPending } = useQuery({ ...profileQueryOptions(user?.id ?? ""), enabled: !!user });
 
@@ -37,7 +41,7 @@ export function ReceiveFlow({ onClose }: { onClose: () => void }) {
               </p>
             </div>
             {profile?.wallet_id && (
-              <Button size="sm" variant="ghost" onClick={() => copy(profile.wallet_id!, "Wallet ID")}>
+              <Button size="sm" variant="ghost" onClick={() => profile?.wallet_id && copy(profile.wallet_id, "Wallet ID")}>
                 <Copy className="size-3.5" />
                 Copy
               </Button>
@@ -51,7 +55,10 @@ export function ReceiveFlow({ onClose }: { onClose: () => void }) {
 
       <div>
         <p className="mb-2 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">From any bank</p>
-        <VirtualAccountCard onNavigate={onClose} />
+        <div className="surface-inverse mb-3 rounded-xl bg-balance p-2 text-inverse-foreground">
+          <CurrencySelector value={currency} onChange={(c) => isWalletCurrency(c) && setCurrency(c)} codes={WALLET_CURRENCIES} />
+        </div>
+        <CurrencyAccountCard currency={currency} onNavigate={onClose} />
       </div>
 
       <div className="flex justify-end">

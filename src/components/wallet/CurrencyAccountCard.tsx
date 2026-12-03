@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftRight, Check, Copy, FlaskConical, Landmark, PlugZap } from "lucide-react";
+import { ArrowLeftRight, Check, Copy, FlaskConical, Landmark } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,16 +11,19 @@ import { SimulateDepositDialog } from "@/components/wallet/SimulateDepositDialog
 import { VirtualAccountCard } from "@/components/wallet/VirtualAccountCard";
 import { useCurrencyAccounts } from "@/lib/currency-accounts";
 import type { WalletCurrency } from "@/lib/fx";
+import { emailConfirmation } from "@/lib/provisioning";
 import { LIVE_PROVIDER_REQUIRED_MESSAGE } from "@/lib/kyc";
 import { cn } from "@/lib/utils";
 import { formatAccountNumber } from "@/lib/virtual-account";
 
 /** Account details for the selected currency wallet (Tier 2), plus Test-mode deposit and swap shortcuts. */
-export function CurrencyAccountCard({ currency }: { currency: WalletCurrency }) {
-  const { accounts, unlocked, mode, tier, isPending } = useCurrencyAccounts();
+export function CurrencyAccountCard({ currency, onNavigate }: { currency: WalletCurrency; onNavigate?: () => void }) {
+  const { accounts, unlocked, mode, tier, isPending, ready, emailStatus, isError, refresh } = useCurrencyAccounts();
   const [simOpen, setSimOpen] = useState(false);
   const live = mode === "live";
 
+  if (isError && !live) return <Notice tone="danger" title="Account details could not be loaded"><Button size="sm" variant="outline" onClick={refresh}>Refresh</Button></Notice>;
+  if (unlocked && !live && !ready) return <VirtualAccountCard {...(onNavigate ? { onNavigate } : {})} />;
   if (isPending) return <Placeholder className="h-48 w-full rounded-2xl" />;
   if (!unlocked) {
     // Tier 0/1: show the account-number journey (verification / provisioning states).
@@ -35,7 +38,7 @@ export function CurrencyAccountCard({ currency }: { currency: WalletCurrency }) 
   }
 
   const account = accounts.find((a) => a.currency === currency);
-  if (!account) return <Placeholder className="h-48 w-full rounded-2xl" />;
+  if (!account) return <Notice title="Preparing your currency account details"><Button size="sm" variant="outline" onClick={refresh}>Refresh</Button></Notice>;
 
   return (
     <div key={currency} className="animate-page-in space-y-3">
@@ -59,12 +62,13 @@ export function CurrencyAccountCard({ currency }: { currency: WalletCurrency }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" onClick={() => setSimOpen(true)}>
+      <p className="text-xs text-muted-foreground">{emailConfirmation(emailStatus).text}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" className="h-auto min-h-9 flex-1 whitespace-normal py-2" onClick={() => setSimOpen(true)}>
           <FlaskConical className="size-4" /> Simulate Incoming Deposit
         </Button>
         <Button variant="outline" asChild>
-          <Link to="/convert" search={{ from: currency }}>
+          <Link to="/convert" search={{ from: currency }} onClick={onNavigate}>
             <ArrowLeftRight className="size-4" /> Convert
           </Link>
         </Button>
@@ -92,9 +96,11 @@ function Field({ label, value, copy, big }: { label: string; value: string; copy
     <div className="mt-4 flex items-end justify-between gap-3">
       <div className="min-w-0">
         <p className="font-mono text-[10px] tracking-wider text-inverse-muted uppercase">{label}</p>
-        <p className={cn("mt-0.5 font-mono font-semibold tracking-wider whitespace-nowrap tabular", big ? "text-xl" : "text-sm")}>{value}</p>
+        <p className={cn("mt-0.5 break-all font-mono font-semibold tabular", big ? "text-xl" : "text-sm")}>{value}</p>
       </div>
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         type="button"
         onClick={onCopy}
         aria-label={`Copy ${label}`}
@@ -105,7 +111,7 @@ function Field({ label, value, copy, big }: { label: string; value: string; copy
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
         {copied ? "Copied" : "Copy"}
-      </button>
+      </Button>
     </div>
   );
 }

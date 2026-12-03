@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/utils";
+import { isWalletCurrency } from "@/lib/fx";
 import type { CurrencyCode } from "@/lib/wallet";
 
 import { LockedFeature } from "@/components/kyc/LockedFeature";
@@ -120,7 +121,7 @@ function PanelBody({ action, currency, onClose }: { action: WalletAction; curren
         </>
       )}
       {action.id === "deposit" && <DepositFlow currency={currency} onClose={onClose} />}
-      {action.id === "receive" && <ReceiveFlow onClose={onClose} />}
+      {action.id === "receive" && <ReceiveFlow onClose={onClose} currency={isWalletCurrency(currency) ? currency : "USD"} />}
     </div>
   );
 }

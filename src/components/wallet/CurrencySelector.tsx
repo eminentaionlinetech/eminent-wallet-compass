@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent } from "react";
 
 import { CURRENCIES as ALL, type CurrencyCode } from "@/lib/wallet";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Segmented currency picker sized for the dark balance card. Arrow keys move between options. */
@@ -36,7 +37,9 @@ export function CurrencySelector({
       {options.map((c, i) => {
         const selected = c.code === value;
         return (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             key={c.code}
             ref={(el) => {
               refs.current[i] = el;
@@ -56,7 +59,7 @@ export function CurrencySelector({
             )}
           >
             {c.code}
-          </button>
+          </Button>
         );
       })}
     </div>

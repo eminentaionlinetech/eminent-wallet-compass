@@ -71,11 +71,11 @@ function Receipt({ tx }: { tx: TransactionRow }) {
   const isTest = tx.environment === "test";
   const you = displayName(profile) || user?.email || "You";
   const converted = tx.currency !== tx.dest_currency;
-  const methodLabel = METHOD_LABELS[(c.method ?? tx.method) as keyof typeof METHOD_LABELS] ?? tx.method;
+  const methodLabel = tx.type === "conversion" ? "FX swap" : METHOD_LABELS[(c.method ?? tx.method) as keyof typeof METHOD_LABELS] ?? tx.method;
 
   const from =
     tx.type === "deposit"
-      ? { name: you, detail: methodLabel }
+      ? { name: c.simulated ? c.name ?? "Sandbox payer" : you, detail: c.simulated ? "Simulated bank transfer" : methodLabel }
       : { name: you, detail: `${cur} wallet` };
   const to =
     tx.type === "conversion"
@@ -166,7 +166,7 @@ function Receipt({ tx }: { tx: TransactionRow }) {
 
         <dl className="divide-y rounded-xl border px-4">
           <SummaryRow
-            label={tx.type === "deposit" ? "Deposit amount" : tx.type === "withdrawal" ? "Withdrawal amount" : "Amount sent"}
+            label={tx.type === "deposit" ? "Deposit amount" : tx.type === "withdrawal" ? "Withdrawal amount" : tx.type === "conversion" ? "Amount converted" : "Amount sent"}
             value={money(tx.amount_minor)}
           />
           <SummaryRow label="Fee" value={money(tx.fee_minor)} sub={feeDescription(tx)} />

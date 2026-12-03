@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FlaskConical, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ export function SimulateDepositDialog({
   const [raw, setRaw] = useState("");
   const [payer, setPayer] = useState("");
   const [busy, setBusy] = useState(false);
+  const requestKey = useRef<{ fingerprint: string; key: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,13 +51,17 @@ export function SimulateDepositDialog({
 
   async function submit() {
     if (!amountMinor) return setError("Enter an amount above zero.");
+    const fingerprint = JSON.stringify([mode, currency, amountMinor, payer.trim()]);
+    if (requestKey.current?.fingerprint !== fingerprint) requestKey.current = { fingerprint, key: crypto.randomUUID() };
+    const idempotencyKey = requestKey.current.key;
     setBusy(true);
     setError(null);
     try {
       const res = await run({
-        data: { environment: mode, currency, amountMinor, payer: payer.trim() || undefined, idempotencyKey: crypto.randomUUID() },
+        data: { environment: mode, currency, amountMinor, payer: payer.trim(), idempotencyKey },
       });
       if (res.outcome === "completed") {
+        requestKey.current = null;
         invalidateMoney(qc, user?.id, mode);
         toast.success(`${formatMoney(amountMinor, currency)} received in your ${currency} wallet`, { description: res.reference });
         onOpenChange(false);
@@ -64,7 +69,7 @@ export function SimulateDepositDialog({
       else if (res.outcome === "no_account") setError(`Your ${currency} account details aren't ready yet.`);
       else setError("The test deposit didn't go through. Please try again.");
     } catch {
-      setError("The test deposit didn't go through. Please try again.");
+      setError("We could not confirm the deposit. Check history or retry safely with the same amount.");
     } finally {
       setBusy(false);
     }
@@ -83,19 +88,20 @@ export function SimulateDepositDialog({
         <div className="space-y-4">
           <div role="radiogroup" aria-label="Wallet to credit" className="grid grid-cols-4 gap-2">
             {WALLET_CURRENCIES.map((c) => (
-              <button
+              <Button
+                variant="ghost"
                 key={c}
                 type="button"
                 role="radio"
                 aria-checked={c === currency}
                 onClick={() => setCurrency(c)}
                 className={cn(
-                  "rounded-xl border py-2 font-mono text-xs font-semibold transition-colors",
+                  "rounded-xl border px-1 py-2 font-mono text-xs font-semibold transition-colors",
                   c === currency ? "border-foreground bg-foreground text-background" : "hover:bg-muted",
                 )}
               >
                 {c}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -104,9 +110,9 @@ export function SimulateDepositDialog({
             <Input id="sim-amount" inputMode="decimal" placeholder="0.00" value={raw} onChange={(e) => setRaw(e.target.value)} className="font-mono" />
             <div className="flex flex-wrap gap-2 pt-1">
               {TEST_DEPOSIT_PRESETS[currency].map((p) => (
-                <button key={p} type="button" onClick={() => setRaw(String(p))} className="rounded-full border px-3 py-1 font-mono text-[11px] hover:bg-muted">
+                <Button variant="outline" size="sm" key={p} type="button" onClick={() => setRaw(String(p))} className="rounded-full border px-3 py-1 font-mono text-[11px] hover:bg-muted">
                   {formatMoney(p * 100, currency)}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

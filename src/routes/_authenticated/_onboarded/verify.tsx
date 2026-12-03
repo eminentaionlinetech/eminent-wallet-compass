@@ -62,7 +62,7 @@ function Verify() {
   const showForm = stage === "not_started" || editing;
   const canEditId = stage !== "verified";
   const selfieOpen = stage === "awaiting_selfie" || stage === "verifying" || stage === "provider_required";
-  const profileCountry = KYC_COUNTRIES.some((c) => c.code === profile?.country) ? profile!.country! : "NG";
+  const profileCountry = KYC_COUNTRIES.some((c) => c.code === profile?.country) ? (profile?.country ?? "NG") : "NG";
 
   async function onReset() {
     setResetting(true);
@@ -70,7 +70,7 @@ function Verify() {
       const res = await reset();
       if (!res.ok) throw new Error();
       await Promise.all(
-        [["kyc"], ["account-provisioning"], ["virtual-account"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        [["kyc"], ["account-provisioning"], ["virtual-account"], ["currency-accounts"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
       setEditing(false);
       toast("Test verification reset to Tier 0");
@@ -328,9 +328,9 @@ function VerificationStatus({
 }
 
 function TierLadder({ tier, loading }: { tier: KycTier; loading: boolean }) {
-  const tiers: KycTier[] = [0, 1, 2];
+  const tiers: KycTier[] = [0, 2];
   return (
-    <ol className="grid gap-3 md:grid-cols-3" aria-busy={loading}>
+    <ol className="grid gap-3 md:grid-cols-2" aria-busy={loading}>
       {tiers.map((t) => {
         const reached = !loading && tier >= t;
         const current = !loading && tier === t;

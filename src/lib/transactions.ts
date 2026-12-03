@@ -71,7 +71,8 @@ export function walletHandle(c: Counterparty): string {
   return [c.username ? `@${c.username}` : null, id].filter(Boolean).join(" · ") || "Eminent Wallet user";
 }
 
-function methodLabel(method: string): string {
+export function methodLabel(method: string): string {
+  if (method === "fx_swap") return "FX swap";
   return METHOD_LABELS[method as keyof typeof METHOD_LABELS] ?? method;
 }
 

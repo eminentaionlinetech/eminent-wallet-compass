@@ -68,6 +68,7 @@ export const convertFunds = createServerFn({ method: "POST" })
       _idempotency_key: data.idempotencyKey,
     });
     if (error || !row) {
+      if (error?.message.includes("kyc_required")) return { outcome: "kyc_required" };
       if (error?.message.includes("insufficient_funds")) return { outcome: "insufficient_funds" };
       console.error("convert_wallet_funds failed", error?.code);
       return { outcome: "error" };

@@ -1,8 +1,8 @@
-# Roadmap — Automated verification & account provisioning
-- [x] Remove manual "Generate Bank Account Number" button and server action
-- [x] Verification states: ID + selfie submitted → "Verifying Identity"; Live blocked with provider message
-- [x] Test controls: valid → provisioning, fake ID → failed, name/face mismatch → failed (exact messages)
-- [x] Automated provisioning (~1 min in Test, promise "within 2 minutes") with countdown
-- [x] Dashboard + Receive Money provisioning banner; account card with email status badge
-- [ ] Email delivery of account details — blocked: no email sender domain set up
-- [x] Tests for stage rules and messages; browser check of the Test flow (Live mode not clicked through)
+# Roadmap — Multi-currency Test wallets
+- [x] Keep ID + selfie → Tier 2, on-open/Refresh provisioning and truthful Not emailed status
+- [x] Store unique USD, NGN, GBP and GHS Test account details with owner-only access
+- [ ] Display selected currency details on Dashboard and Receive Money
+- [ ] Test incoming deposits: atomically credit balance and completed history, never Live
+- [ ] FX swap: server quote, atomic source/destination updates, completed history and receipt
+- [ ] Verify deposits and swaps end-to-end as a temporary test user; check mobile layout
+- [ ] Run rule tests and confirm the preview has no errors

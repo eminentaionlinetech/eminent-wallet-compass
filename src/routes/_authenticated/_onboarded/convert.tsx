@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowDownUp, CheckCircle2, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { z } from "zod";
 
 import { LockedFeature } from "@/components/kyc/LockedFeature";
@@ -53,6 +53,7 @@ function ConvertPage() {
   const [to, setTo] = useState<WalletCurrency>(initial === "NGN" ? "USD" : "NGN");
   const [raw, setRaw] = useState("");
   const [busy, setBusy] = useState(false);
+  const requestKey = useRef<{ fingerprint: string; key: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ reference: string; text: string } | null>(null);
   const live = mode === "live";
@@ -64,6 +65,7 @@ function ConvertPage() {
   const q = amountMinor ? swapQuote(from, to, amountMinor) : null;
   const unit = swapQuote(from, to, 100);
   const short = !!q && q.totalMinor > fromBal;
+  const tooSmall = !!q && q.destAmountMinor < 1;
 
   function pickFrom(c: WalletCurrency) {
     if (c === to) setTo(from);
@@ -77,12 +79,16 @@ function ConvertPage() {
   }
 
   async function submit() {
-    if (!q) return;
+    if (!q || tooSmall) return;
+    const fingerprint = JSON.stringify([mode, from, to, q.amountMinor]);
+    if (requestKey.current?.fingerprint !== fingerprint) requestKey.current = { fingerprint, key: crypto.randomUUID() };
+    const idempotencyKey = requestKey.current.key;
     setBusy(true);
     setError(null);
     try {
-      const res = await run({ data: { from, to, amountMinor: q.amountMinor, environment: mode, idempotencyKey: crypto.randomUUID() } });
+      const res = await run({ data: { from, to, amountMinor: q.amountMinor, environment: mode, idempotencyKey } });
       if (res.outcome === "completed") {
+        requestKey.current = null;
         invalidateMoney(qc, user?.id, mode);
         setDone({ reference: res.reference ?? "", text: `${formatMoney(q.totalMinor, from)} → ${formatMoney(q.destAmountMinor, to)}` });
         setRaw("");
@@ -91,14 +97,14 @@ function ConvertPage() {
       else if (res.outcome === "kyc_required") setError("Convert unlocks at Tier 2 · Full Verified.");
       else setError("The swap didn't go through. No money was moved.");
     } catch {
-      setError("The swap didn't go through. No money was moved.");
+      setError("We could not confirm the swap. Check history or retry safely with the same amount.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader eyebrow="Wallets" title="Convert / FX Swap" description="Move money between your USD, NGN, GBP and GHS wallets." />
 
       {kycPending ? (
@@ -118,13 +124,13 @@ function ConvertPage() {
             <div className="space-y-1.5">
               <Label htmlFor="swap-amount">Amount ({from})</Label>
               <Input id="swap-amount" inputMode="decimal" placeholder="0.00" value={raw} onChange={(e) => { setRaw(e.target.value); setDone(null); }} className="h-12 font-mono text-lg" />
-              <button type="button" className="text-xs font-semibold text-muted-foreground hover:text-foreground" onClick={() => setRaw((fromBal / 100).toFixed(2))}>
+              <Button variant="link" size="sm" type="button" className="text-xs font-semibold text-muted-foreground hover:text-foreground" onClick={() => setRaw((fromBal / 100).toFixed(2))}>
                 Use full balance · {formatMoney(fromBal, from)}
-              </button>
+              </Button>
             </div>
 
             <div className="flex justify-center">
-              <Button type="button" variant="outline" size="icon" aria-label="Swap direction" onClick={() => { setFrom(to); setTo(from); setDone(null); }}>
+              <Button type="button" variant="outline" size="icon" aria-label="Swap direction" title="Swap direction" onClick={() => { setFrom(to); setTo(from); setDone(null); }}>
                 <ArrowDownUp className="size-4" />
               </Button>
             </div>
@@ -132,7 +138,7 @@ function ConvertPage() {
             <WalletPicker label="To" value={to} onChange={pickTo} balance={isPending ? null : toBal} />
 
             <dl className="divide-y rounded-xl border px-4">
-              <SummaryRow label="Exchange rate" value={`1 ${from} = ${fmtRate(unit.fxRate)} ${to}`} sub="Indicative reference rate" />
+              <SummaryRow label="Exchange rate" value={`1 ${from} = ${fmtRate(unit.fxRate)} ${to}`} sub="Indicative Test rate — not a live quote" />
               <SummaryRow label="Fee" value={q ? formatMoney(q.feeMinor, from) : "—"} sub={FX_SWAP_FEE_BPS === 0 ? "No fee" : `${FX_SWAP_FEE_BPS / 100}%`} />
               <SummaryRow label="You pay" value={q ? formatMoney(q.totalMinor, from) : "—"} />
               <SummaryRow strong label="You get" value={q ? formatMoney(q.destAmountMinor, to) : "—"} />
@@ -144,20 +150,21 @@ function ConvertPage() {
               )}
             </dl>
 
+            {tooSmall && <Notice tone="warning" title="Amount is too small for the destination currency" />}
             {short && <Notice tone="danger" title={`Not enough in your ${from} wallet`} />}
             {error && <Notice tone="danger" title={error} />}
             {done && (
               <div role="status" className="flex gap-3 rounded-xl border border-success/40 bg-success-soft p-3.5">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
                 <div className="text-sm">
-                  <p className="font-semibold text-foreground">Converted {done.text}</p>
+                  <p className="break-words font-semibold text-foreground">Converted {done.text}</p>
                   <p className="font-mono text-xs text-muted-foreground">{done.reference} · Test funds</p>
                   <Link to="/transactions" search={{}} className="text-xs font-semibold underline">View in history</Link>
                 </div>
               </div>
             )}
 
-            <Button className="h-12 w-full" disabled={!q || short || busy || live} onClick={submit}>
+            <Button className="h-12 w-full" disabled={!q || tooSmall || short || busy || live} onClick={submit}>
               {busy && <Loader2 className="size-4 animate-spin" />}
               {live ? "FX provider required" : q ? `Convert to ${formatMoney(q.destAmountMinor, to)}` : "Enter an amount"}
             </Button>
@@ -179,19 +186,20 @@ function WalletPicker({ label, value, onChange, balance }: { label: string; valu
       </div>
       <div role="radiogroup" aria-label={`${label} wallet`} className="grid grid-cols-4 gap-2">
         {WALLET_CURRENCIES.map((c) => (
-          <button
+          <Button
+            variant="ghost"
             key={c}
             type="button"
             role="radio"
             aria-checked={c === value}
             onClick={() => onChange(c)}
             className={cn(
-              "rounded-xl border py-2.5 font-mono text-xs font-semibold transition-colors",
+              "rounded-xl border px-1 py-2.5 font-mono text-xs font-semibold transition-colors",
               c === value ? "border-foreground bg-foreground text-background" : "hover:bg-muted",
             )}
           >
             {c}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

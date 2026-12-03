@@ -91,7 +91,7 @@ function Dashboard() {
             <Lock className="size-[18px]" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-foreground">Verify your identity to unlock Tier 1</span>
+            <span className="block text-sm font-semibold text-foreground">Verify ID and face to reach Tier 2</span>
             <span className="block text-xs text-foreground/70">
               Send Money, Withdraw and your bank account number are locked until your identity is verified
               {live ? " in Live mode." : ". In Test mode you can simulate it."}
@@ -185,7 +185,7 @@ function Dashboard() {
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <SectionCard
           title="Recent transactions"
-          className="lg:col-span-2"
+          className="min-w-0 lg:col-span-2"
           action={
             <Link to="/transactions" className="text-xs font-semibold text-muted-foreground hover:text-foreground">
               View all
@@ -215,7 +215,7 @@ function Dashboard() {
           )}
         </SectionCard>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <SectionCard
             title={`${currency} account details`}
             action={

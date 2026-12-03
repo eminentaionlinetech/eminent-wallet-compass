@@ -1,6 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -9,6 +9,7 @@ import { isWalletCurrency, WALLET_CURRENCIES, type WalletCurrency } from "./fx";
 import { syncCurrencyAccounts } from "./fx.functions";
 import { isUnlocked } from "./kyc";
 import { useKyc } from "./kyc-queries";
+import { useAccountProvisioning } from "./provisioning-queries";
 import type { AppMode } from "./nav";
 
 export type CurrencyAccount = {
@@ -48,19 +49,23 @@ export function useCurrencyAccounts() {
   const { user } = useAuth();
   const { tier, mode, isPending: kycPending } = useKyc();
   const qc = useQueryClient();
+  const { account: baseAccount, job, running } = useAccountProvisioning();
+  const [syncError, setSyncError] = useState(false);
   const sync = useServerFn(syncCurrencyAccounts);
   const asked = useRef<string | null>(null);
   const unlocked = isUnlocked("currency_accounts", tier);
   const query = useQuery({ ...currencyAccountsQueryOptions(user?.id ?? "", mode), enabled: !!user && unlocked });
-  const missing = unlocked && mode === "test" && query.isSuccess && query.data.length < WALLET_CURRENCIES.length;
+  const ready = !!baseAccount && job?.status === "completed";
+  const missing = unlocked && ready && mode === "test" && query.isSuccess && query.data.length < WALLET_CURRENCIES.length;
 
   useEffect(() => {
     const key = `${user?.id}-${mode}-${tier}`;
     if (!missing || asked.current === key) return;
     asked.current = key;
-    void sync({ data: { environment: mode } }).then(() =>
-      qc.invalidateQueries({ queryKey: ["currency-accounts", user?.id, mode] }),
-    );
+    void sync({ data: { environment: mode } }).then(async (res) => {
+      if (res.outcome !== "ok") setSyncError(true);
+      await qc.invalidateQueries({ queryKey: ["currency-accounts", user?.id, mode] });
+    }).catch(() => setSyncError(true));
   }, [missing, mode, tier, user?.id, sync, qc]);
 
   return {
@@ -68,7 +73,16 @@ export function useCurrencyAccounts() {
     unlocked,
     mode,
     tier,
-    isPending: kycPending || (unlocked && (query.isPending || missing)),
+    isPending: kycPending || (unlocked && mode === "test" && (query.isPending || (missing && !syncError))),
+    running,
+    ready,
+    emailStatus: job?.emailStatus ?? "not_configured",
+    isError: query.isError || syncError,
+    refresh: () => {
+      asked.current = null;
+      setSyncError(false);
+      void qc.invalidateQueries({ queryKey: ["currency-accounts", user?.id, mode] });
+    },
   };
 }
 
