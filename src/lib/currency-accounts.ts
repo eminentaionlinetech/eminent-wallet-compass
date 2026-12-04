@@ -51,6 +51,7 @@ export function useCurrencyAccounts() {
   const qc = useQueryClient();
   const { account: baseAccount, job, running } = useAccountProvisioning();
   const [syncError, setSyncError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const sync = useServerFn(syncCurrencyAccounts);
   const asked = useRef<string | null>(null);
   const unlocked = isUnlocked("currency_accounts", tier);
@@ -59,14 +60,14 @@ export function useCurrencyAccounts() {
   const missing = unlocked && ready && mode === "test" && query.isSuccess && query.data.length < WALLET_CURRENCIES.length;
 
   useEffect(() => {
-    const key = `${user?.id}-${mode}-${tier}`;
+    const key = `${user?.id}-${mode}-${tier}-${attempt}`;
     if (!missing || asked.current === key) return;
     asked.current = key;
     void sync({ data: { environment: mode } }).then(async (res) => {
       if (res.outcome !== "ok") setSyncError(true);
       await qc.invalidateQueries({ queryKey: ["currency-accounts", user?.id, mode] });
     }).catch(() => setSyncError(true));
-  }, [missing, mode, tier, user?.id, sync, qc]);
+  }, [missing, mode, tier, user?.id, sync, qc, attempt]);
 
   return {
     accounts: query.data ?? [],
@@ -81,6 +82,7 @@ export function useCurrencyAccounts() {
     refresh: () => {
       asked.current = null;
       setSyncError(false);
+      setAttempt((value) => value + 1);
       void qc.invalidateQueries({ queryKey: ["currency-accounts", user?.id, mode] });
     },
   };
