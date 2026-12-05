@@ -1,4 +1,11 @@
-# Roadmap — Multi-currency Test wallets
+# Roadmap — Account opening reliability
+- [x] Reproduce registration: Vercel returns 401 Invalid API key; Lovable Personal registration succeeds
+- [x] Fix misleading shared errors for invalid deployment keys and rejected email domains
+- [ ] Update Vercel account-service settings and redeploy — waiting on user action
+- [x] Verify all five account types, registration records, real sign-in, and temporary-account cleanup
+- [x] Run focused and full tests; report observed evidence and the remaining Vercel blocker
+
+# Completed — Multi-currency Test wallets
 - [x] Keep ID + selfie → Tier 2, on-open/Refresh provisioning and truthful Not emailed status
 - [x] Store unique USD, NGN, GBP and GHS Test account details with owner-only access
 - [x] Display selected currency details on Dashboard and Receive Money

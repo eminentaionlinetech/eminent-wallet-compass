@@ -5,6 +5,8 @@ export type AuthErrorKind =
   | "phone_unavailable"
   | "already_registered"
   | "weak_password"
+  | "email_not_allowed"
+  | "configuration"
   | "network"
   | "unknown";
 
@@ -17,6 +19,20 @@ export function mapAuthError(error: RawError): FriendlyAuthError {
   const msg = (error?.message ?? "").toLowerCase();
   const code = (error?.code ?? "").toLowerCase();
 
+  if (error?.status === 401 && (code === "invalid_api_key" || msg.includes("invalid api key"))) {
+    return {
+      kind: "configuration",
+      title: "Account service connection needs updating",
+      message: "This version of the app has an invalid account connection. The app owner needs to update its settings and redeploy.",
+    };
+  }
+  if (code === "email_address_not_allowed" || msg.includes("email address is not allowed")) {
+    return {
+      kind: "email_not_allowed",
+      title: "Use a different email address",
+      message: "This email domain can't receive account emails. Check for a typo or use another email address.",
+    };
+  }
   if (code === "user_banned" || msg.includes("banned")) {
     return {
       kind: "locked",
